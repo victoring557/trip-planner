@@ -81,4 +81,22 @@ Then open http://127.0.0.1:8000/docs.
 
 - Every change goes through a pull request, approved by another member, merged with a merge commit.
 - Tasks are GitHub issues on the project board, assigned to their owner.
-- Conventions (stack, package names, API routes, money and dates) will be added here for Milestone 2.
+
+## Conventions
+
+- Stack: uv, Python 3.12 or newer, FastAPI, SQLAlchemy 2.
+- Each module is a package under `src/<module>/` with `models.py`, `schemas.py`, `service.py` and `router.py`.
+- API routes are the ones mounted in `src/main.py`: `/api/trips`, `/api/travellers`, `/api/bookings`, `/api/shared_costs`, `/api/budget`, `/api/settle_up`.
+- Money is `Decimal` in Python and `NUMERIC(12, 2)` in the database. Never use float.
+- Currency is a 3-letter ISO code, for example `EUR`.
+- Dates are ISO `YYYY-MM-DD`.
+- Branch names look like `job/...` for a shared job and `module/...` for a module.
+- Models inherit from `src.database.Base`. Routers take a session with `Depends(get_db)`.
+
+## Review rules
+
+- Every change goes through a pull request.
+- At least one teammate has to approve before it is merged.
+- Merge with a merge commit only.
+- Do not merge your own pull request without a review.
+- The reviewer checks that the endpoints read and write the database, that money is not a float, that the change stays in the owner's folder, and that the app starts with `uv run uvicorn src.main:app`.
