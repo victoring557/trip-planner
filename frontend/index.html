@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <h1>Dashboard</h1>
+      <p class="subtitle">Everything about your trips in one place.</p>
+
+      <section class="tiles" id="tiles" aria-label="Module summary"></section>
+
+      <section class="card">
+        <h2>Upcoming trips</h2>
+        <table id="upcoming-table" hidden>
+          <thead>
+            <tr>
+              <th>Trip</th>
+              <th>Destination</th>
+              <th>Dates</th>
+              <th class="num">Days</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="upcoming-empty">Loading…</p>
+      </section>
+    </main>
+
+    <script src="/app/app.js"></script>
+    <script src="/app/dashboard.js"></script>
+  </body>
+</html>
