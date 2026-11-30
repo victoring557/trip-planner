@@ -1,0 +1,6 @@
+trip_id,from_traveller_id,to_traveller_id,amount,currency,date
+1,1,2,42.50,EUR,2026-07-03
+1,2,3,18.75,EUR,2026-07-04
+1,3,1,9.20,EUR,2026-07-05
+2,1,4,120.00,EUR,2026-08-12
+2,4,1,15.80,USD,2026-08-13
