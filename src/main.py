@@ -7,16 +7,27 @@ src/<module>/router.py.
 Start it with:  uv run uvicorn src.main:app --reload
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-from src.trips.router import router as trips_router
-from src.travellers.router import router as travellers_router
 from src.bookings.router import router as bookings_router
-from src.shared_costs.router import router as shared_costs_router
 from src.budget.router import router as budget_router
+from src.database import init_db
 from src.settle_up.router import router as settle_up_router
+from src.shared_costs.router import router as shared_costs_router
+from src.travellers.router import router as travellers_router
+from src.trips.router import router as trips_router
 
-app = FastAPI(title="Trip planner")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Create the tables when the app starts.
+    init_db()
+    yield
+
+
+app = FastAPI(title="Trip planner", lifespan=lifespan)
 
 app.include_router(trips_router, prefix="/api/trips", tags=["Trips"])
 app.include_router(travellers_router, prefix="/api/travellers", tags=["Travellers"])
