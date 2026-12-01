@@ -5,11 +5,15 @@ You don't need to edit this file to add endpoints: add them in your own
 src/<module>/router.py.
 
 Start it with:  uv run uvicorn src.main:app --reload
+The web pages in frontend/ are served at http://127.0.0.1:8000/app/
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.bookings.router import router as bookings_router
 from src.budget.router import router as budget_router
@@ -40,3 +44,14 @@ app.include_router(settle_up_router, prefix="/api/settle_up", tags=["Settle-up +
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# The frontend (shell, dashboard and each module's page), served from the same app
+# so the pages can call /api/... directly. Owner: Carlos Parra (Frontend shell and dashboard).
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+
+
+@app.get("/", include_in_schema=False)
+def home() -> RedirectResponse:
+    return RedirectResponse(url="/app/")

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trips · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <h1>Trips</h1>
+      <p class="subtitle">Create a trip and see how many days it lasts.</p>
+
+      <section class="card">
+        <h2>New trip</h2>
+        <form class="grid" id="trip-form">
+          <label>
+            Name
+            <input name="name" required maxlength="100" placeholder="Summer in Lisbon" />
+          </label>
+          <label>
+            Destination
+            <input name="destination" required maxlength="100" placeholder="Lisbon" />
+          </label>
+          <label>
+            Start date
+            <input name="start_date" type="date" required />
+          </label>
+          <label>
+            End date
+            <input name="end_date" type="date" required />
+          </label>
+          <div>
+            <button type="submit">Add trip</button>
+          </div>
+        </form>
+        <p class="message" id="form-message" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>All trips</h2>
+        <table id="trips-table" hidden>
+          <thead>
+            <tr>
+              <th>Trip</th>
+              <th>Destination</th>
+              <th>Start</th>
+              <th>End</th>
+              <th class="num">Days</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="trips-empty">Loading…</p>
+      </section>
+    </main>
+
+    <script src="/app/app.js"></script>
+    <script src="/app/pages/trips/trips.js"></script>
+  </body>
+</html>
