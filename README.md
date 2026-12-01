@@ -1,11 +1,11 @@
 # Trip planner
-
+ 
 Group project for Software Management & Development (IE), Team 5.
-
+ 
 A small app for planning trips with friends: the trip, who is going, bookings, shared costs, the budget, and who owes whom at the end.
-
+ 
 ## Team
-
+ 
 | Member | GitHub |
 |---|---|
 | Carlos Parra | @carlosparra11 |
@@ -14,9 +14,9 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Diana Rubaga | @dianarubaga |
 | Paul George | @paulhgeorge-creator |
 | Matt Lassiouve | @mattlasscode |
-
+ 
 ## Modules
-
+ 
 | Module | Owner | Main entity | Calculated result |
 |---|---|---|---|
 | Trips | Carlos Parra | trip (name, dates, destination) | trip length in days |
@@ -25,9 +25,9 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Shared costs | Diana Rubaga | expense paid by a traveller | total paid per person |
 | Budget | Paul George | budget per category | amount left per category |
 | Settle-up + currency | Matt Lassiouve | settlement | who owes whom, in one currency |
-
+ 
 ## Shared jobs
-
+ 
 | Job | Owner |
 |---|---|
 | Continuous integration (GitHub Actions: Ruff and tests on every PR) | Victor Boros |
@@ -37,9 +37,9 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Database (shared setup, common base, sample data) | Matt Lassiouve |
 | Code review (review rules, every PR reviewed) | Matt Lassiouve |
 | Documentation and board (README, architecture diagram, issues) | Paul George, together with Diana Rubaga |
-
+ 
 ## Project structure
-
+ 
 ```
 trip-planner/
 ├── pyproject.toml            # uv project: dependencies and tools
@@ -58,32 +58,42 @@ trip-planner/
 ├── docs/                     # architecture diagram (Paul and Diana)
 └── .github/workflows/        # CI (Victor)
 ```
-
+ 
 Each module folder has the same four files:
-
+ 
 - `models.py`: the database tables
 - `schemas.py`: what the API receives and returns
 - `service.py`: the business logic and the calculated result
 - `router.py`: the endpoints, under `/api/<module>/`
-
 Work only in your own module folder. The routers are already included in `main.py`, so you don't need to edit it.
-
+ 
 ## Running the API
-
+ 
 ```bash
 uv sync
 uv run uvicorn src.main:app --reload
 ```
-
-Then open http://127.0.0.1:8000/docs.
-
+ 
+Then open http://127.0.0.1:8000/docs for the API and http://127.0.0.1:8000/app/ for the web pages.
+ 
+## Running the checks
+ 
+The same checks the CI runs on every pull request:
+ 
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
+ 
+`uv run ruff format .` fixes the formatting for you.
+ 
 ## How we work
-
+ 
 - Every change goes through a pull request, approved by another member, merged with a merge commit.
 - Tasks are GitHub issues on the project board, assigned to their owner.
-
 ## Conventions
-
+ 
 - Stack: uv, Python 3.12 or newer, FastAPI, SQLAlchemy 2.
 - Each module is a package under `src/<module>/` with `models.py`, `schemas.py`, `service.py` and `router.py`.
 - API routes are the ones mounted in `src/main.py`: `/api/trips`, `/api/travellers`, `/api/bookings`, `/api/shared_costs`, `/api/budget`, `/api/settle_up`.
@@ -91,12 +101,23 @@ Then open http://127.0.0.1:8000/docs.
 - Currency is a 3-letter ISO code, for example `EUR`.
 - Dates are ISO `YYYY-MM-DD`.
 - Branch names look like `job/...` for a shared job and `module/...` for a module.
-- Models inherit from `src.database.Base`. Routers take a session with `Depends(get_db)`.
-
+- Models inherit from `src.database.Base`. Routers take a session with `Annotated[Session, Depends(get_db)]` (Ruff rule B008 rejects `db: Session = Depends(get_db)`).
 ## Review rules
-
+ 
 - Every change goes through a pull request.
 - At least one teammate has to approve before it is merged.
 - Merge with a merge commit only.
 - Do not merge your own pull request without a review.
 - The reviewer checks that the endpoints read and write the database, that money is not a float, that the change stays in the owner's folder, and that the app starts with `uv run uvicorn src.main:app`.
+## Working in one repository
+ 
+We use trunk-based development: `main` is the only long-lived branch, and it always runs.
+ 
+- `main` is protected: no direct pushes, every change needs a pull request with 1 approval from another member.
+- One short-lived branch per task or issue, named `module/<module>-<task>` or `job/<job>-<task>`, deleted after merging.
+- Keep pull requests small: one module or one job at a time, and only files in your own folder.
+- Bring `main` into your branch often (`git pull origin main`), and always before opening a pull request.
+- CI (Ruff and the tests) must pass before merging.
+- Link the pull request to its issue (`Closes #<number>`) so the board stays up to date.
+Why not Gitflow: we are six people building separate modules over a few weeks. Gitflow's long-lived `develop` and release branches would add merges and conflicts without any benefit. Short branches merged into `main` keep everyone working on the same up-to-date code.
+ 
