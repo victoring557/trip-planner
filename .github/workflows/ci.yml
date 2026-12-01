@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Install the project
+        run: uv sync
+      - name: Ruff rules
+        run: uv run ruff check
+      - name: Ruff format
+        run: uv run ruff format --check
+      - name: Tests
+        # Exit code 5 means pytest found no tests, which is fine until the modules add theirs.
+        run: uv run pytest || [ $? -eq 5 ]
