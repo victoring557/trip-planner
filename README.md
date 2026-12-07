@@ -4,6 +4,10 @@ Group project for Software Management & Development (IE), Team 5.
  
 A small app for planning trips with friends: the trip, who is going, bookings, shared costs, the budget, and who owes whom at the end.
  
+## What makes it different
+ 
+It is for a group of friends planning one trip together, with every person on the trip kept as a traveller. It records flight, hotel and activity bookings, expenses a traveller paid, a budget per category, and settlements of who pays whom, and it stores each amount with a three-letter currency code.
+ 
 ## Team
  
 | Member | GitHub |
@@ -24,7 +28,7 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Bookings | Victor Boros | booking (flight, hotel, activity, price) | total booked per trip |
 | Shared costs | Diana Rubaga | expense paid by a traveller | total paid per person |
 | Budget | Paul George | budget per category | amount left per category |
-| Settle-up + currency | Matt Lassiouve | settlement | who owes whom, in one currency |
+| Settle-up + currency | Matt Lassiouve, TBD (backup) | settlement | who owes whom, in one currency |
  
 ## Shared jobs
  
@@ -34,8 +38,8 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Containers and configuration (Dockerfile, Docker Compose, .env.example) | Jorge Plaza |
 | Cloud deployment (Azure resources, deployment and cost) | Diana Rubaga |
 | Frontend shell and dashboard | Carlos Parra |
-| Database (shared setup, common base, sample data) | Matt Lassiouve |
-| Code review (review rules, every PR reviewed) | Matt Lassiouve |
+| Database (shared setup, common base, sample data) | Matt Lassiouve, TBD (backup) |
+| Code review (review rules, every PR reviewed) | Matt Lassiouve, TBD (backup) |
 | Documentation and board (README, architecture diagram, issues) | Paul George, together with Diana Rubaga |
  
 ## Project structure
@@ -45,16 +49,16 @@ trip-planner/
 ├── pyproject.toml            # uv project: dependencies and tools
 ├── src/
 │   ├── main.py               # the one FastAPI app; every module's router is included here
-│   ├── database.py           # shared database setup (Matt)
+│   ├── database.py           # shared database setup (Matt, TBD (backup))
 │   ├── trips/                # Carlos
 │   ├── travellers/           # Jorge
 │   ├── bookings/             # Victor
 │   ├── shared_costs/         # Diana
 │   ├── budget/               # Paul
-│   └── settle_up/            # Matt
+│   └── settle_up/            # Matt, TBD (backup)
 ├── tests/<module>/           # each module's tests
 ├── frontend/                 # shell and dashboard (Carlos), pages/<module>/ for each module's page
-├── data/                     # sample data (Matt)
+├── data/                     # sample data (Matt, TBD (backup))
 ├── docs/                     # architecture diagram (Paul and Diana)
 └── .github/workflows/        # CI (Victor)
 ```
