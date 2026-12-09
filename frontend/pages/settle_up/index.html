@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settle-up · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+    <style>
+      /* Settle-up page only. */
+      select {
+        font: inherit;
+        padding: 0.5rem 0.6rem;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+      }
+      .trip-box {
+        min-width: 280px;
+        padding: 0.75rem 0.9rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+      }
+      .trip-box label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.3rem;
+      }
+      .pickers {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin: -0.4rem 0 0.75rem;
+      }
+      .form-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .table-scroll {
+        overflow-x: auto;
+        max-width: 100%;
+      }
+      td.actions {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.actions button {
+        padding: 0.3rem 0.65rem;
+        font-size: 0.85rem;
+        margin-left: 0.35rem;
+      }
+      @media (max-width: 640px) {
+        td.actions {
+          white-space: normal;
+        }
+        td.actions button {
+          display: block;
+          margin: 0.25rem 0 0 auto;
+        }
+      }
+      tr.editing td {
+        background: #eef4ff;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .pays {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main>
+      <div class="page-head">
+        <div>
+          <h1>Settle-up</h1>
+          <p class="subtitle">
+            Record a payment between travellers, and see who still owes whom in one currency.
+          </p>
+        </div>
+        <div class="pickers">
+          <div class="trip-box">
+            <label for="trip-select">Trip</label>
+            <select id="trip-select" disabled>
+              <option>Loading…</option>
+            </select>
+          </div>
+          <div class="trip-box">
+            <label for="currency-select">Show debts in</label>
+            <select id="currency-select">
+              <option value="EUR">EUR</option>
+              <option value="USD">USD</option>
+              <option value="GBP">GBP</option>
+              <option value="CHF">CHF</option>
+              <option value="JPY">JPY</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="message" id="trip-message" role="status" hidden></p>
+
+      <section class="card">
+        <h2>Who owes whom</h2>
+        <p class="hint">
+          Starts from the balances on
+          <a href="/app/pages/shared_costs/">Shared costs</a>
+          (what each person paid, minus their share), subtracts payments already recorded
+          below, and converts everything with fixed rates: 1 EUR = 1.10 USD, 0.85 GBP,
+          0.95 CHF, 160 JPY.
+        </p>
+        <div class="table-scroll">
+          <table id="owes-table" hidden>
+            <thead>
+              <tr>
+                <th>From</th>
+                <th>To</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="empty" id="owes-empty">Loading…</p>
+      </section>
+
+      <section class="card">
+        <h2 id="form-title">Record a payment</h2>
+        <form class="grid" id="settlement-form">
+          <label>
+            From
+            <select name="from_traveller_id" id="from-select" required></select>
+          </label>
+          <label>
+            To
+            <select name="to_traveller_id" id="to-select" required></select>
+          </label>
+          <label>
+            Amount
+            <input name="amount" required inputmode="decimal" placeholder="30.00" />
+          </label>
+          <label>
+            Currency
+            <select name="currency" id="form-currency">
+              <option>EUR</option>
+              <option>USD</option>
+              <option>GBP</option>
+              <option>CHF</option>
+              <option>JPY</option>
+            </select>
+          </label>
+          <label>
+            Date
+            <input name="date" type="date" required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" id="submit-button">Add payment</button>
+            <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
+          </div>
+        </form>
+        <p class="message" id="form-message" role="status" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>Payments already recorded</h2>
+        <div class="table-scroll">
+          <table id="settlements-table" hidden>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>From</th>
+                <th>To</th>
+                <th class="num">Amount</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="empty" id="settlements-empty">Loading…</p>
+      </section>
+    </main>
+    <script src="/app/app.js"></script>
+    <script src="/app/pages/settle_up/settle_up.js"></script>
+  </body>
+</html>
