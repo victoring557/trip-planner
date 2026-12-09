@@ -4,6 +4,10 @@ Group project for Software Management & Development (IE), Team 5.
  
 A small app for planning trips with friends: the trip, who is going, bookings, shared costs, the budget, and who owes whom at the end.
  
+## What makes it different
+
+Trip planner is for groups of friends who travel together and want to split costs fairly without a spreadsheet. Every expense records who paid and who it was for, and the app splits it to the exact cent and shows each person's balance: who gets money back and who owes. Amounts keep their own currency and are never mixed, budgets show what is left per category, and one dashboard shows the whole trip at a glance.
+
 ## Team
  
 | Member | GitHub |
@@ -22,9 +26,9 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Trips | Carlos Parra | trip (name, dates, destination) | trip length in days |
 | Travellers | Jorge Plaza | traveller on a trip | cost per person |
 | Bookings | Victor Boros | booking (flight, hotel, activity, price) | total booked per trip |
-| Shared costs | Diana Rubaga | expense paid by a traveller | total paid per person |
+| Shared costs | Diana Rubaga | expense paid by a traveller, split between travellers | balance per person (paid − share) |
 | Budget | Paul George | budget per category | amount left per category |
-| Settle-up + currency | Matt Lassiouve | settlement | who owes whom, in one currency |
+| Settle-up + currency | Matt Lassiouve (backup: Diana Rubaga) | settlement | who owes whom, in one currency |
  
 ## Shared jobs
  
@@ -34,10 +38,12 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
 | Containers and configuration (Dockerfile, Docker Compose, .env.example) | Jorge Plaza |
 | Cloud deployment (Azure resources, deployment and cost) | Diana Rubaga |
 | Frontend shell and dashboard | Carlos Parra |
-| Database (shared setup, common base, sample data) | Matt Lassiouve |
-| Code review (review rules, every PR reviewed) | Matt Lassiouve |
+| Database (shared setup, common base, sample data) | Matt Lassiouve (backup: Diana Rubaga) |
+| Code review (review rules, every PR reviewed) | Matt Lassiouve (backup: Diana Rubaga) |
 | Documentation and board (README, architecture diagram, issues) | Paul George, together with Diana Rubaga |
  
+The settle-up module and the Database and Code review jobs have a backup owner, because the cross-module result (who owes whom) depends on them. The backup knows that code and can take over if needed.
+
 ## Project structure
  
 ```
@@ -45,16 +51,16 @@ trip-planner/
 ├── pyproject.toml            # uv project: dependencies and tools
 ├── src/
 │   ├── main.py               # the one FastAPI app; every module's router is included here
-│   ├── database.py           # shared database setup (Matt)
+│   ├── database.py           # shared database setup (Matt, backup: Diana Rubaga)
 │   ├── trips/                # Carlos
 │   ├── travellers/           # Jorge
 │   ├── bookings/             # Victor
 │   ├── shared_costs/         # Diana
 │   ├── budget/               # Paul
-│   └── settle_up/            # Matt
+│   └── settle_up/            # Matt (backup: Diana Rubaga)
 ├── tests/<module>/           # each module's tests
 ├── frontend/                 # shell and dashboard (Carlos), pages/<module>/ for each module's page
-├── data/                     # sample data (Matt)
+├── data/                     # sample data (Matt, backup: Diana Rubaga)
 ├── docs/                     # architecture diagram (Paul and Diana)
 └── .github/workflows/        # CI (Victor)
 ```
@@ -108,6 +114,7 @@ uv run pytest
 - At least one teammate has to approve before it is merged.
 - Merge with a merge commit only.
 - Do not merge your own pull request without a review.
+- Every member reviews teammates' pull requests, not only the same one or two people.
 - The reviewer checks that the endpoints read and write the database, that money is not a float, that the change stays in the owner's folder, and that the app starts with `uv run uvicorn src.main:app`.
 ## Working in one repository
  
