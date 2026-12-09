@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shared costs · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+    <style>
+      /* Shared costs page only. */
+      select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+      .trip-box { min-width: 280px; padding: 0.75rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
+      .trip-box label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+      .trip-select-wrap { position: relative; }
+      .trip-select-wrap::after { content: ""; position: absolute; right: 0.85rem; top: 50%; width: 0.45rem; height: 0.45rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+      .trip-box select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0.55rem 2.2rem 0.55rem 0.7rem; font-size: 1.05rem; font-weight: 600; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
+      .trip-box select:hover { border-color: #c9ced6; }
+      .trip-box select:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
+      .trip-box select:disabled { cursor: default; color: var(--muted); }
+      .trip-dates { margin: 0.45rem 0 0; font-size: 0.85rem; color: var(--muted); }
+      .trip-dates:empty { display: none; }
+      .layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1.25rem; align-items: start; }
+      @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+      .stack { display: flex; flex-direction: column; gap: 0.85rem; }
+      .row { display: grid; grid-template-columns: 2fr 1fr; gap: 0.85rem; }
+      .form-actions { display: flex; gap: 0.5rem; }
+      .hint { color: var(--muted); font-size: 0.85rem; margin: -0.4rem 0 0.75rem; }
+
+      .people { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+      .person { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem 0.3rem 0.3rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 0.92rem; }
+      .avatar { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-size: 0.8rem; font-weight: 600; }
+      .manage-link[hidden] { display: none; }
+      .manage-link { display: inline-block; font-size: 0.92rem; color: var(--accent); text-decoration: none; font-weight: 500; }
+      .manage-link:hover { text-decoration: underline; }
+
+      .split { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem 0.75rem; margin: 0; }
+      .split legend { font-size: 0.9rem; font-weight: 500; padding: 0 0.3rem; }
+      label.choice { flex-direction: row; align-items: center; gap: 0.5rem; font-weight: 400; padding: 0.2rem 0; cursor: pointer; }
+      label.choice input { margin: 0; }
+      .split-people[hidden] { display: none; }
+      .split-people { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.35rem 0 0 1.5rem; }
+
+      .balances td { vertical-align: middle; }
+      .balances .who { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+      .pill { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+      .pill.gets { background: #e6f4ea; color: var(--ok); }
+      .pill.owes { background: #fdecea; color: var(--error); }
+      .pill.even { background: var(--bg); color: var(--muted); }
+      .muted { color: var(--muted); }
+
+      td.actions { text-align: right; white-space: nowrap; }
+      td.actions button { padding: 0.3rem 0.65rem; font-size: 0.85rem; margin-left: 0.35rem; }
+      tr.editing td { background: #eef4ff; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    </style>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main>
+      <div class="page-head">
+        <div>
+          <h1>Shared costs</h1>
+          <p class="subtitle">Who paid for what, who it was for, and who is owed money at the end of the trip.</p>
+        </div>
+        <div class="trip-box">
+          <label for="trip-select">Trip</label>
+          <div class="trip-select-wrap">
+            <select id="trip-select" disabled>
+              <option>Loading…</option>
+            </select>
+          </div>
+          <p class="trip-dates" id="trip-dates"></p>
+        </div>
+      </div>
+      <p class="message" id="trip-message" role="status" hidden></p>
+
+      <div class="tiles">
+        <div class="tile">
+          <div class="label">Spent on this trip</div>
+          <div class="value" id="tile-total">…</div>
+          <div class="note">all expenses added up</div>
+        </div>
+        <div class="tile">
+          <div class="label">Expenses</div>
+          <div class="value" id="tile-count">…</div>
+          <div class="note">recorded so far</div>
+        </div>
+        <div class="tile">
+          <div class="label">Travellers</div>
+          <div class="value" id="tile-people">…</div>
+          <div class="note">on this trip</div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <section class="card">
+          <h2 id="form-title">Add an expense</h2>
+          <form class="stack" id="expense-form">
+            <label>
+              Who paid?
+              <select name="paid_by_traveller_id" id="paid-by-select" required></select>
+            </label>
+            <label>
+              What was it for?
+              <input name="description" required maxlength="200" placeholder="Dinner in Lisbon" />
+            </label>
+            <div class="row">
+              <label>
+                Amount
+                <input name="amount" type="number" required min="0.01" step="0.01" placeholder="84.50" />
+              </label>
+              <label>
+                Currency
+                <input name="currency" required minlength="3" maxlength="3" value="EUR" />
+              </label>
+            </div>
+            <label>
+              Date
+              <input name="spent_on" type="date" required />
+            </label>
+            <fieldset class="split">
+              <legend>Split between</legend>
+              <label class="choice">
+                <input type="radio" name="split_mode" value="everyone" checked />
+                Everyone on the trip
+              </label>
+              <label class="choice">
+                <input type="radio" name="split_mode" value="some" />
+                Only some people
+              </label>
+              <div class="split-people" id="split-people" hidden></div>
+            </fieldset>
+            <div class="form-actions">
+              <button type="submit" id="submit-button">Add expense</button>
+              <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
+            </div>
+          </form>
+          <p class="message" id="form-message" role="status" hidden></p>
+        </section>
+
+        <section class="card">
+          <h2>Who's on this trip</h2>
+          <p class="hint" id="people-hint">The travellers on the trip you picked. They are added on the Travellers page.</p>
+          <div class="people" id="people"></div>
+          <a class="manage-link" id="manage-travellers" href="/app/pages/travellers/" hidden>
+            Add or change travellers on the Travellers page →
+          </a>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Balances</h2>
+        <p class="hint">
+          What each person paid, minus their share of the expenses they were in. Who pays whom
+          to even this out is worked out on the Settle-up page.
+        </p>
+        <table class="balances" id="balances-table" hidden>
+          <thead>
+            <tr>
+              <th>Traveller</th>
+              <th class="num">Paid</th>
+              <th class="num">Share</th>
+              <th class="num">Balance</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="balances-empty">Loading…</p>
+      </section>
+
+      <section class="card">
+        <h2>All expenses</h2>
+        <table id="expenses-table" hidden>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>What</th>
+              <th>Paid by</th>
+              <th>Split between</th>
+              <th class="num">Amount</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="expenses-empty">Loading…</p>
+      </section>
+    </main>
+    <script src="/app/app.js"></script>
+    <script src="/app/pages/shared_costs/shared_costs.js"></script>
+  </body>
+</html>
