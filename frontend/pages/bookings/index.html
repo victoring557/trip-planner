@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bookings · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+    <style>
+      /* Bookings page only. */
+      .form-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      button.secondary:hover {
+        background: var(--bg);
+      }
+      button.danger {
+        background: transparent;
+        color: var(--error);
+        border: 1px solid var(--line);
+      }
+      button.danger:hover {
+        background: #fdecea;
+      }
+      td.actions {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.actions button {
+        padding: 0.3rem 0.65rem;
+        font-size: 0.85rem;
+        margin-left: 0.35rem;
+      }
+      tr.editing td {
+        background: #eef4ff;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 0.85rem;
+      }
+      .totals {
+        margin-top: 1rem;
+        padding: 0.75rem;
+        background: var(--bg);
+        border-radius: 6px;
+      }
+      .totals .label {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 0.4rem;
+      }
+      .totals .value {
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <h1>Bookings</h1>
+      <p class="subtitle">Track flights, hotels and activities, and see the total booked per trip.</p>
+
+      <section class="card">
+        <h2 id="form-title">New booking</h2>
+        <form class="grid" id="booking-form">
+          <label>
+            Trip ID
+            <input name="trip_id" type="number" required min="1" placeholder="1" />
+          </label>
+          <label>
+            Kind
+            <select name="kind" required>
+              <option value="flight">Flight</option>
+              <option value="hotel">Hotel</option>
+              <option value="activity">Activity</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input name="name" required maxlength="200" placeholder="Hotel Lisboa, 3 nights" />
+          </label>
+          <div class="row">
+            <label>
+              Price
+              <input name="price" type="number" required min="0.01" step="0.01" placeholder="360.00" />
+            </label>
+            <label>
+              Currency
+              <input name="currency" required minlength="3" maxlength="3" value="EUR" />
+            </label>
+          </div>
+          <label>
+            Date
+            <input name="date" type="date" required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" id="submit-button">Add booking</button>
+            <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
+          </div>
+        </form>
+        <p class="message" id="form-message" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>All bookings</h2>
+        <table id="bookings-table" hidden>
+          <thead>
+            <tr>
+              <th>Trip ID</th>
+              <th>Date</th>
+              <th>Kind</th>
+              <th>Name</th>
+              <th class="num">Price</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="bookings-empty">Loading…</p>
+        <div class="totals" id="totals-section" hidden>
+          <div class="label">Total booked per trip</div>
+          <div class="value" id="totals-value">—</div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app/app.js"></script>
+    <script src="/app/pages/bookings/bookings.js"></script>
+  </body>
+</html>
