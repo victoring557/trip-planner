@@ -6,7 +6,7 @@ A small app for planning trips with friends: the trip, who is going, bookings, s
  
 ## What makes it different
 
-Trip planner is for groups of friends who travel together and want to split costs fairly without a spreadsheet. Every expense records who paid and who it was for, and the app splits it to the exact cent and shows each person's balance: who gets money back and who owes. Amounts keep their own currency and are never mixed, budgets show what is left per category, and one dashboard shows the whole trip at a glance.
+For friends who travel together and want to stay friends after the bill. Trip planner remembers who paid for the dinner, the taxi and the beach day, and who each one was for, then splits every cost fairly, down to the last cent. No spreadsheets, no awkward maths at the airport: everyone sees what they paid, their fair share, and whether they get money back or owe a little. Euros and dollars never get mixed up, budgets show what is left to spend, and one dashboard tells the story of the whole trip.
 
 ## Team
  
