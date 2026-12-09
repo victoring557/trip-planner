@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Budget · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+    <style>
+      /* Budget page only. */
+      select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+      .trip-box { min-width: 280px; padding: 0.75rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
+      .trip-box label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+      .trip-select-wrap { position: relative; }
+      .trip-select-wrap::after { content: ""; position: absolute; right: 0.85rem; top: 50%; width: 0.45rem; height: 0.45rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+      .trip-box select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0.55rem 2.2rem 0.55rem 0.7rem; font-size: 1.05rem; font-weight: 600; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
+      .trip-box select:hover { border-color: #c9ced6; }
+      .trip-box select:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
+      .trip-box select:disabled { cursor: default; color: var(--muted); }
+      .trip-dates { margin: 0.45rem 0 0; font-size: 0.85rem; color: var(--muted); }
+      .trip-dates:empty { display: none; }
+      .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+      @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+      .stack { display: flex; flex-direction: column; gap: 0.85rem; }
+      .row { display: grid; grid-template-columns: 2fr 1fr; gap: 0.85rem; }
+      .form-actions { display: flex; gap: 0.5rem; }
+      .hint { color: var(--muted); font-size: 0.85rem; margin: -0.4rem 0 0.75rem; }
+
+      .left-table td { vertical-align: middle; }
+      .left-table td.num { white-space: nowrap; }
+      .left-table .category { font-weight: 500; }
+      .bar { width: 100%; min-width: 90px; height: 0.5rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+      .bar span { display: block; height: 100%; background: var(--accent); }
+      .bar.over span { background: var(--error); }
+      .pill { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+      .pill.ok { background: #e6f4ea; color: var(--ok); }
+      .pill.over { background: #fdecea; color: var(--error); }
+      .pill.even { background: var(--bg); color: var(--muted); }
+      .note-small { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+      td.actions { text-align: right; white-space: nowrap; }
+      td.actions button { padding: 0.3rem 0.65rem; font-size: 0.85rem; margin-left: 0.35rem; }
+      tr.editing td { background: #eef4ff; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    </style>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main>
+      <div class="page-head">
+        <div>
+          <h1>Budget</h1>
+          <p class="subtitle">Set a budget for each category of the trip and see how much is left of it.</p>
+        </div>
+        <div class="trip-box">
+          <label for="trip-select">Trip</label>
+          <div class="trip-select-wrap">
+            <select id="trip-select" disabled>
+              <option>Loading…</option>
+            </select>
+          </div>
+          <p class="trip-dates" id="trip-dates"></p>
+        </div>
+      </div>
+      <p class="message" id="trip-message" role="status" hidden></p>
+
+      <div class="tiles">
+        <div class="tile">
+          <div class="label">Budgeted</div>
+          <div class="value" id="tile-budget">…</div>
+          <div class="note">all categories added up</div>
+        </div>
+        <div class="tile">
+          <div class="label">Spent so far</div>
+          <div class="value" id="tile-spent">…</div>
+          <div class="note">bookings and shared costs</div>
+        </div>
+        <div class="tile">
+          <div class="label">Left</div>
+          <div class="value" id="tile-left">…</div>
+          <div class="note">budget minus spent</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2>Amount left per category</h2>
+        <p class="hint">
+          The budget of the category minus what the trip has spent in it on bookings and shared
+          costs. Each currency is counted on its own.
+        </p>
+        <table class="left-table" id="left-table" hidden>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="num">Budget</th>
+              <th class="num">Spent</th>
+              <th>Used</th>
+              <th class="num">Left</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="left-empty">Loading…</p>
+      </section>
+
+      <div class="layout">
+        <section class="card">
+          <h2 id="form-title">Add a budget</h2>
+          <form class="stack" id="budget-form">
+            <label>
+              Category
+              <input name="category" required maxlength="100" placeholder="hotel" list="category-suggestions" />
+              <datalist id="category-suggestions">
+                <option value="flight"></option>
+                <option value="hotel"></option>
+                <option value="activity"></option>
+                <option value="Shared costs"></option>
+              </datalist>
+            </label>
+            <div class="row">
+              <label>
+                Amount
+                <input name="amount" type="number" required min="0" step="0.01" placeholder="250.00" />
+              </label>
+              <label>
+                Currency
+                <input name="currency" required minlength="3" maxlength="3" value="EUR" />
+              </label>
+            </div>
+            <p class="hint">
+              Bookings are counted in the category named like their kind (flight, hotel or activity).
+              Shared costs are counted in the category called "Shared costs".
+            </p>
+            <div class="form-actions">
+              <button type="submit" id="submit-button">Add budget</button>
+              <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
+            </div>
+          </form>
+          <p class="message" id="form-message" role="status" hidden></p>
+        </section>
+
+        <section class="card">
+          <h2>All budgets</h2>
+          <table id="budgets-table" hidden>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="num">Amount</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="empty" id="budgets-empty">Loading…</p>
+        </section>
+      </div>
+    </main>
+    <script src="/app/app.js"></script>
+    <script src="/app/pages/budget/budget.js"></script>
+  </body>
+</html>
