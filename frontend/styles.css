@@ -239,3 +239,54 @@ button:disabled {
 .message.error {
   color: var(--error);
 }
+
+/* Dashboard: page heading with the trip picker */
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.page-head .subtitle {
+  margin-bottom: 0;
+}
+
+.trip-picker select {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  min-width: 240px;
+}
+
+.tile.long .value {
+  font-size: 1.15rem;
+  padding: 0.45rem 0;
+}
+
+/* Small buttons that any page can use, e.g. Edit and Delete in a table row */
+
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+button.secondary:hover {
+  background: var(--bg);
+}
+
+button.danger {
+  background: transparent;
+  color: var(--error);
+  border: 1px solid var(--line);
+}
+
+button.danger:hover {
+  background: #fdecea;
+}

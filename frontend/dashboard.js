@@ -1,37 +1,106 @@
-// Dashboard: combines what every module's API returns.
+// Dashboard: combines every module for one trip.
 // Owner: Carlos Parra (Frontend shell and dashboard).
 //
-// Each tile calls GET /api/<module>/. A module that is not ready yet shows
-// "Not ready yet" instead of breaking the page.
+// Each tile reads GET /api/<module>/ and keeps the rows whose trip_id is the
+// selected trip. A module whose API isn't available shows "Not available".
+// Money is added up exactly (in cents, per currency), never as floating point.
 
-const TILE_TEXT = {
-  trips: { label: "Trips", unit: "trips planned" },
-  travellers: { label: "Travellers", unit: "travellers" },
-  bookings: { label: "Bookings", unit: "bookings" },
-  shared_costs: { label: "Shared costs", unit: "expenses" },
-  budget: { label: "Budget", unit: "budget lines" },
-  settle_up: { label: "Settle-up", unit: "settlements" },
-};
+const TILES = [
+  {
+    key: "travellers",
+    label: "Travellers",
+    summary: (rows) => ({ value: String(rows.length), note: names(rows) }),
+  },
+  {
+    key: "bookings",
+    label: "Booked",
+    summary: (rows) => ({
+      value: moneyTotals(rows, "price"),
+      note: plural(rows.length, "booking", "bookings"),
+    }),
+  },
+  {
+    key: "shared_costs",
+    label: "Paid by travellers",
+    summary: (rows) => ({
+      value: moneyTotals(rows, "amount"),
+      note: plural(rows.length, "expense", "expenses"),
+    }),
+  },
+  {
+    key: "budget",
+    label: "Budget",
+    summary: (rows) => ({
+      value: moneyTotals(rows, "amount"),
+      note: plural(rows.length, "category", "categories"),
+    }),
+  },
+  {
+    key: "settle_up",
+    label: "Settlements",
+    summary: (rows) => ({
+      value: String(rows.length),
+      note: rows.length ? `${moneyTotals(rows, "amount")} settled` : "nothing settled yet",
+    }),
+  },
+];
 
-function makeTile(key) {
+// "Ana, Carlos, Diana and 2 more"
+function names(rows) {
+  if (rows.length === 0) return "nobody added yet";
+  const shown = rows.slice(0, 3).map((row) => row.name);
+  const more = rows.length - shown.length;
+  return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(", ");
+}
+
+function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+// "12.30" -> 1230n. Amounts come from the API as decimal strings.
+function toCents(value) {
+  const [whole, fraction = ""] = String(value).trim().split(".");
+  const negative = whole.startsWith("-");
+  const cents = BigInt(whole.replace("-", "") || "0") * 100n + BigInt((fraction + "00").slice(0, 2));
+  return negative ? -cents : cents;
+}
+
+function formatCents(cents, currency) {
+  const negative = cents < 0n;
+  const abs = negative ? -cents : cents;
+  const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const fraction = (abs % 100n).toString().padStart(2, "0");
+  return `${negative ? "-" : ""}${whole}.${fraction} ${currency}`;
+}
+
+// Adds up a money field per currency, e.g. "1,250.00 EUR + 80.00 USD".
+function moneyTotals(rows, field) {
+  if (rows.length === 0) return "0.00";
+  const totals = new Map();
+  for (const row of rows) {
+    const currency = row.currency || "EUR";
+    totals.set(currency, (totals.get(currency) || 0n) + toCents(row[field]));
+  }
+  return [...totals.entries()].map(([currency, cents]) => formatCents(cents, currency)).join(" + ");
+}
+
+function makeTile(label) {
   const tile = document.createElement("div");
   tile.className = "tile";
   tile.innerHTML = '<div class="label"></div><div class="value">…</div><div class="note"></div>';
-  tile.querySelector(".label").textContent = TILE_TEXT[key].label;
+  tile.querySelector(".label").textContent = label;
   return tile;
 }
 
 function setTile(tile, value, note) {
-  tile.querySelector(".value").textContent = value;
-  tile.querySelector(".note").textContent = note;
+  tile.classList.toggle("pending", value === null);
+  tile.querySelector(".value").textContent = value === null ? "Not available" : value;
+  tile.querySelector(".note").textContent = note || "";
+  // Money totals ("1,250.00 EUR + 80.00 USD") get a smaller font.
+  tile.classList.toggle("long", value !== null && value.length > 7);
 }
 
-function setTilePending(tile) {
-  tile.classList.add("pending");
-  setTile(tile, "Not ready yet", "");
-}
-
-async function loadModule(key) {
+async function loadList(key) {
   try {
     const items = await api(`/api/${key}/`);
     return Array.isArray(items) ? items : null;
@@ -54,8 +123,7 @@ function showUpcomingTrips(trips) {
     return;
   }
 
-  const body = table.querySelector("tbody");
-  body.replaceChildren(
+  table.querySelector("tbody").replaceChildren(
     ...upcoming.map((trip) =>
       tableRow(
         [
@@ -72,37 +140,72 @@ function showUpcomingTrips(trips) {
   empty.hidden = true;
 }
 
+// The trip to show first: the next one that hasn't ended, otherwise the last one.
+function defaultTrip(trips) {
+  const today = todayIso();
+  return trips.find((trip) => trip.end_date >= today) || trips[trips.length - 1];
+}
+
 async function loadDashboard() {
   renderHeader("dashboard");
 
+  const select = document.getElementById("trip-select");
+  const subtitle = document.getElementById("dashboard-subtitle");
   const container = document.getElementById("tiles");
-  const keys = Object.keys(TILE_TEXT);
-  const tiles = Object.fromEntries(keys.map((key) => [key, makeTile(key)]));
-  container.replaceChildren(...keys.map((key) => tiles[key]));
 
-  const results = await Promise.all(keys.map(loadModule));
+  const tripTile = makeTile("Trip length");
+  const tiles = TILES.map((tile) => makeTile(tile.label));
+  container.replaceChildren(tripTile, ...tiles);
 
-  keys.forEach((key, index) => {
-    const items = results[index];
-    if (items === null) {
-      setTilePending(tiles[key]);
-      return;
-    }
-    if (key === "trips") {
-      const totalDays = items.reduce((sum, trip) => sum + trip.length_days, 0);
-      setTile(tiles[key], String(items.length), `${totalDays} days of travel in total`);
-    } else {
-      setTile(tiles[key], String(items.length), TILE_TEXT[key].unit);
-    }
-  });
+  const [trips, ...lists] = await Promise.all([
+    loadList("trips"),
+    ...TILES.map((tile) => loadList(tile.key)),
+  ]);
 
-  const trips = results[keys.indexOf("trips")];
   if (trips === null) {
+    select.replaceChildren(new Option("Trips API not available"));
+    setTile(tripTile, null);
+    tiles.forEach((tile) => setTile(tile, null));
     document.getElementById("upcoming-empty").textContent =
       "The Trips API is not available right now.";
-  } else {
-    showUpcomingTrips(trips);
+    return;
   }
+
+  showUpcomingTrips(trips);
+
+  if (trips.length === 0) {
+    select.replaceChildren(new Option("No trips yet"));
+    subtitle.textContent = "Add a trip on the Trips page to see its summary here.";
+    setTile(tripTile, "—", "no trips yet");
+    tiles.forEach((tile) => setTile(tile, "—", ""));
+    return;
+  }
+
+  select.replaceChildren(
+    ...trips.map((trip) => new Option(`${trip.name} · ${trip.destination}`, String(trip.id))),
+  );
+  select.disabled = false;
+
+  function showTrip(tripId) {
+    const trip = trips.find((item) => item.id === tripId);
+    subtitle.textContent = `${trip.destination}, ${formatDate(trip.start_date)} – ${formatDate(trip.end_date)}`;
+    setTile(tripTile, plural(trip.length_days, "day", "days"), trip.name);
+
+    TILES.forEach((config, index) => {
+      const rows = lists[index];
+      if (rows === null) {
+        setTile(tiles[index], null);
+        return;
+      }
+      const { value, note } = config.summary(rows.filter((row) => row.trip_id === tripId));
+      setTile(tiles[index], value, note);
+    });
+  }
+
+  select.addEventListener("change", () => showTrip(Number(select.value)));
+  const first = defaultTrip(trips);
+  select.value = String(first.id);
+  showTrip(first.id);
 }
 
 loadDashboard();

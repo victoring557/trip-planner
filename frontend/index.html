@@ -10,10 +10,20 @@
     <header id="site-header"></header>
 
     <main>
-      <h1>Dashboard</h1>
-      <p class="subtitle">Everything about your trips in one place.</p>
+      <div class="page-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="subtitle" id="dashboard-subtitle">Everything about your trips in one place.</p>
+        </div>
+        <label class="trip-picker">
+          Trip
+          <select id="trip-select" disabled>
+            <option>Loading…</option>
+          </select>
+        </label>
+      </div>
 
-      <section class="tiles" id="tiles" aria-label="Module summary"></section>
+      <section class="tiles" id="tiles" aria-label="Summary for the selected trip"></section>
 
       <section class="card">
         <h2>Upcoming trips</h2>
