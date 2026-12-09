@@ -56,3 +56,14 @@ class BookingOut(BaseModel):
     @field_serializer("price")
     def price_as_string(self, value: Decimal) -> str:
         return str(value.quantize(Decimal("0.01")))
+
+
+class TripTotal(BaseModel):
+    trip_id: int
+    currency: str
+    total: Decimal
+    bookings: int
+
+    @field_serializer("total")
+    def total_as_string(self, value: Decimal) -> str:
+        return str(value.quantize(Decimal("0.01")))
