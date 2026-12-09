@@ -5,16 +5,58 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Trips · Trip planner</title>
     <link rel="stylesheet" href="/app/styles.css" />
+    <style>
+      /* Trips page only. */
+      .form-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      button.secondary:hover {
+        background: var(--bg);
+      }
+      button.danger {
+        background: transparent;
+        color: var(--error);
+        border: 1px solid var(--line);
+      }
+      button.danger:hover {
+        background: #fdecea;
+      }
+      td.actions {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.actions button {
+        padding: 0.3rem 0.65rem;
+        font-size: 0.85rem;
+        margin-left: 0.35rem;
+      }
+      tr.editing td {
+        background: #eef4ff;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+    </style>
   </head>
   <body>
     <header id="site-header"></header>
 
     <main>
       <h1>Trips</h1>
-      <p class="subtitle">Create a trip and see how many days it lasts.</p>
+      <p class="subtitle">Create, edit and delete trips, and see how many days each one lasts.</p>
 
       <section class="card">
-        <h2>New trip</h2>
+        <h2 id="form-title">New trip</h2>
         <form class="grid" id="trip-form">
           <label>
             Name
@@ -32,8 +74,9 @@
             End date
             <input name="end_date" type="date" required />
           </label>
-          <div>
-            <button type="submit">Add trip</button>
+          <div class="form-actions">
+            <button type="submit" id="submit-button">Add trip</button>
+            <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
           </div>
         </form>
         <p class="message" id="form-message" role="status"></p>
@@ -49,6 +92,7 @@
               <th>Start</th>
               <th>End</th>
               <th class="num">Days</th>
+              <th><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody></tbody>
