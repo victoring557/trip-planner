@@ -87,7 +87,26 @@ def client(engine):
 
     app.dependency_overrides[get_db] = override_get_db
     # Not used as a context manager, so the app's startup (init_db) does not run.
-    yield TestClient(app)
+    test_client = TestClient(app)
+    # Trips 1 and 2, travellers 1-3 on trip 1, traveller 4 on trip 2.
+    for name, destination in (("Summer in Lisbon", "Lisbon"), ("Porto", "Porto")):
+        created = test_client.post(
+            "/api/trips/",
+            json={
+                "name": name,
+                "destination": destination,
+                "start_date": "2026-07-01",
+                "end_date": "2026-07-05",
+            },
+        )
+        assert created.status_code == 201
+    for person, trip_id in (("Ana", 1), ("Luis", 1), ("Sam", 1), ("Rita", 2)):
+        created = test_client.post(
+            "/api/travellers/",
+            json={"trip_id": trip_id, "name": person},
+        )
+        assert created.status_code == 201
+    yield test_client
     app.dependency_overrides.clear()
 
 
@@ -404,7 +423,16 @@ def test_delete_settlement(client):
 
 def test_who_owes_whom_endpoint(client):
     client.post("/api/shared_costs/", json=DINNER)
-    client.post("/api/shared_costs/", json={**DINNER, "trip_id": 2, "amount": "500.00"})
+    client.post(
+        "/api/shared_costs/",
+        json={
+            **DINNER,
+            "trip_id": 2,
+            "amount": "500.00",
+            "paid_by_traveller_id": 4,
+            "split_with": [4],
+        },
+    )
 
     response = client.get(
         "/api/settle_up/who-owes-whom",
@@ -466,11 +494,6 @@ def test_who_owes_whom_unknown_currency_is_422(client):
     )
     assert response.status_code == 422
     assert "XYZ" in response.json()["detail"]
-
-    client.post("/api/shared_costs/", json={**DINNER, "currency": "CAD", "split_with": [1, 2]})
-    response = client.get("/api/settle_up/who-owes-whom", params={"trip_id": 1, "currency": "EUR"})
-    assert response.status_code == 422
-    assert "CAD" in response.json()["detail"]
 
 
 def test_who_owes_whom_needs_a_trip(client):

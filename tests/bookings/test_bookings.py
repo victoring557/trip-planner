@@ -59,7 +59,20 @@ def client(engine):
 
     app.dependency_overrides[get_db] = override_get_db
     # Not used as a context manager, so init_db doesn't run on startup.
-    yield TestClient(app)
+    test_client = TestClient(app)
+    # Create and update need a real trip. Two trips cover trip_id 1 and 2.
+    for name, destination in (("Summer in Lisbon", "Lisbon"), ("Porto", "Porto")):
+        created = test_client.post(
+            "/api/trips/",
+            json={
+                "name": name,
+                "destination": destination,
+                "start_date": "2026-07-01",
+                "end_date": "2026-07-05",
+            },
+        )
+        assert created.status_code == 201
+    yield test_client
     app.dependency_overrides.clear()
 
 
