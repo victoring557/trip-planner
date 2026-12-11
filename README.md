@@ -21,14 +21,25 @@ For friends who travel together and want to stay friends after the bill. Trip pl
  
 ## Modules
  
-| Module | Owner | Main entity | Calculated result |
-|---|---|---|---|
-| Trips | Carlos Parra | trip (name, dates, destination) | trip length in days |
-| Travellers | Jorge Plaza | traveller on a trip | cost per person |
-| Bookings | Victor Boros | booking (flight, hotel, activity, price) | total booked per trip |
-| Shared costs | Diana Rubaga | expense paid by a traveller, split between travellers | balance per person (paid − share) |
-| Budget | Paul George | budget per category | amount left per category |
-| Settle-up + currency | Matt Lassiouve (backup: Diana Rubaga) | settlement | who owes whom, in one currency |
+| Module | Owner | Main entity | Calculated result | Result endpoint |
+|---|---|---|---|---|
+| Trips | Carlos Parra | trip (name, dates, destination) | trip length in days | `GET /api/trips/{id}` |
+| Travellers | Jorge Plaza | traveller on a trip (the users of the app) | cost per person | `GET /api/travellers/cost-per-person` |
+| Bookings | Victor Boros | booking (flight, hotel, activity, price) | total booked per trip | `GET /api/bookings/totals` |
+| Shared costs | Diana Rubaga | expense paid by a traveller, split between travellers | balance per person (paid − share) | `GET /api/shared_costs/balances` |
+| Budget | Paul George | budget per category | amount left per category | `GET /api/budget/left` |
+| Settle-up + currency | Matt Lassiouve (backup: Diana Rubaga) | settlement | who owes whom, in one currency | `GET /api/settle_up/who-owes-whom` |
+
+Every module has create, list, read, update and delete under `/api/<module>/` (`POST /`, `GET /`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}`), tests in `tests/<module>/` and a page at `/app/pages/<module>/`. The full list of endpoints is in the API docs at `/docs`.
+
+## How the modules work together
+
+- **Dashboard** (Carlos): one summary per trip, built from every module's API.
+- **Settle-up** (Matt): turns the balances from Shared costs into the payments that settle the trip, in one currency.
+- **Cost per person** (Jorge): the total booked in Bookings, divided by the travellers on the trip.
+- **Shared costs** (Diana): the trip picker comes from Trips, and who paid and who shares a cost come from Travellers.
+
+The architecture diagram and a request followed step by step are in [docs/architecture.md](docs/architecture.md).
  
 ## Shared jobs
  
@@ -61,7 +72,11 @@ trip-planner/
 ├── tests/<module>/           # each module's tests
 ├── frontend/                 # shell and dashboard (Carlos), pages/<module>/ for each module's page
 ├── data/                     # sample data (Matt, backup: Diana Rubaga)
-├── docs/                     # architecture diagram (Paul and Diana)
+├── docs/architecture.md      # architecture diagram (Paul and Diana)
+├── Dockerfile                # image of the API (Jorge)
+├── docker-compose.yml        # api + web services (Jorge)
+├── nginx.conf                # web service: serves the pages, passes /api/ to the API (Jorge)
+├── .env.example              # settings to copy into .env (Jorge)
 └── .github/workflows/        # CI (Victor)
 ```
  
@@ -71,6 +86,7 @@ Each module folder has the same four files:
 - `schemas.py`: what the API receives and returns
 - `service.py`: the business logic and the calculated result
 - `router.py`: the endpoints, under `/api/<module>/`
+
 Work only in your own module folder. The routers are already included in `main.py`, so you don't need to edit it.
  
 ## Running the API
@@ -84,12 +100,41 @@ Then open http://127.0.0.1:8000/docs for the API and http://127.0.0.1:8000/app/ 
 
 ## Running with Docker
 
+The whole product starts with one command, from a fresh clone. You only need Docker Desktop running.
+
 ```bash
 cp .env.example .env
-docker compose up
+docker compose up --build
 ```
 
 Open http://localhost:8080/app/ for the web pages and http://localhost:8000/docs for the API.
+
+Docker Compose starts two services:
+
+| Service | What it is | Port |
+|---|---|---|
+| `api` | the FastAPI app, built from the `Dockerfile` (Python 3.12 and uv) | 8000 |
+| `web` | nginx, serving the pages in `frontend/` and passing every `/api/` request to `api` | 8080 |
+
+**Settings (`.env`).** The app reads its settings from environment variables. `.env.example` lists them with safe example values and is committed. `.env` is your own copy, is listed in `.gitignore` and is never committed. Docker Compose loads it into the `api` service.
+
+| Variable | What it does | Example |
+|---|---|---|
+| `DATABASE_URL` | which database the API uses | `sqlite:////app/data/trip_planner.db` |
+
+Without a `.env` (for example with `uv run uvicorn`), the app falls back to the SQLite file `data/trip_planner.db`.
+
+**Data.** The database file is in `data/`, which is mounted into the `api` container, so your data stays when the containers stop or are rebuilt. Delete `data/trip_planner.db` to start again with an empty database.
+
+**Useful commands.**
+
+```bash
+docker compose up --build     # start, and rebuild the API after a change in src/
+docker compose down           # stop and remove the containers (the data stays)
+docker compose logs api       # see the API's output and errors
+```
+
+Pages in `frontend/` are mounted into `web`, so a change there only needs a browser refresh.
 
 ## Settle-up
 
@@ -117,6 +162,7 @@ uv run pytest
  
 - Every change goes through a pull request, approved by another member, merged with a merge commit.
 - Tasks are GitHub issues on the project board, assigned to their owner.
+
 ## Conventions
  
 - Stack: uv, Python 3.12 or newer, FastAPI, SQLAlchemy 2.
@@ -127,6 +173,7 @@ uv run pytest
 - Dates are ISO `YYYY-MM-DD`.
 - Branch names look like `job/...` for a shared job and `module/...` for a module.
 - Models inherit from `src.database.Base`. Routers take a session with `Annotated[Session, Depends(get_db)]` (Ruff rule B008 rejects `db: Session = Depends(get_db)`).
+
 ## Review rules
  
 - Every change goes through a pull request.
@@ -135,6 +182,7 @@ uv run pytest
 - Do not merge your own pull request without a review.
 - Every member reviews teammates' pull requests, not only the same one or two people.
 - The reviewer checks that the endpoints read and write the database, that money is not a float, that the change stays in the owner's folder, and that the app starts with `uv run uvicorn src.main:app`.
+
 ## Working in one repository
  
 We use trunk-based development: `main` is the only long-lived branch, and it always runs.
@@ -145,5 +193,6 @@ We use trunk-based development: `main` is the only long-lived branch, and it alw
 - Bring `main` into your branch often (`git pull origin main`), and always before opening a pull request.
 - CI (Ruff and the tests) must pass before merging.
 - Link the pull request to its issue (`Closes #<number>`) so the board stays up to date.
+
 Why not Gitflow: we are six people building separate modules over a few weeks. Gitflow's long-lived `develop` and release branches would add merges and conflicts without any benefit. Short branches merged into `main` keep everyone working on the same up-to-date code.
  
