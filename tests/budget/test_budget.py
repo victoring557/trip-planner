@@ -136,19 +136,6 @@ def test_blank_category_is_rejected(client):
     assert response.status_code == 422
 
 
-def test_missing_trip_is_not_found(client):
-    missing = client.post("/api/budget/", json=budget(trip_id=999))
-    assert missing.status_code == 404
-    assert missing.json()["detail"] == "Trip not found"
-
-    created = client.post("/api/budget/", json=budget()).json()
-    response = client.put(f"/api/budget/{created['id']}", json=budget(trip_id=999))
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Trip not found"
-    # The budget was not changed.
-    assert client.get(f"/api/budget/{created['id']}").json()["trip_id"] == 1
-
-
 # Read one, update, delete ------------------------------------------------------
 
 

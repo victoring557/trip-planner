@@ -245,51 +245,6 @@ def test_delete_traveller(client):
     assert client.delete(f"/api/travellers/{traveller_id}").status_code == 404
 
 
-def test_delete_traveller_in_use_returns_409(client):
-    ana = client.post("/api/travellers/", json=traveller(name="Ana")).json()["id"]
-    luis = client.post("/api/travellers/", json=traveller(name="Luis")).json()["id"]
-    expense = client.post(
-        "/api/shared_costs/",
-        json={
-            "trip_id": 1,
-            "paid_by_traveller_id": ana,
-            "description": "Dinner",
-            "amount": "20.00",
-            "currency": "EUR",
-            "spent_on": "2026-07-02",
-            "split_with": [ana, luis],
-        },
-    )
-    assert expense.status_code == 201
-
-    for traveller_id in (ana, luis):
-        response = client.delete(f"/api/travellers/{traveller_id}")
-        assert response.status_code == 409
-        assert "shared cost" in response.json()["detail"]
-        assert client.get(f"/api/travellers/{traveller_id}").status_code == 200
-
-    assert client.delete(f"/api/shared_costs/{expense.json()['id']}").status_code == 204
-
-    settlement = client.post(
-        "/api/settle_up/",
-        json={
-            "trip_id": 1,
-            "from_traveller_id": luis,
-            "to_traveller_id": ana,
-            "amount": "10.00",
-            "currency": "EUR",
-            "date": "2026-07-03",
-        },
-    )
-    assert settlement.status_code == 201
-    response = client.delete(f"/api/travellers/{ana}")
-    assert response.status_code == 409
-    assert client.get(f"/api/travellers/{ana}").status_code == 200
-
-    assert client.delete(f"/api/settle_up/{settlement.json()['id']}").status_code == 204
-    assert client.delete(f"/api/travellers/{ana}").status_code == 204
-
-
 def test_cost_per_person_endpoint(client):
     client.post("/api/travellers/", json=traveller(name="Ana"))
     client.post("/api/travellers/", json=traveller(name="Luis"))

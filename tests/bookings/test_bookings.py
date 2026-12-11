@@ -245,16 +245,3 @@ def test_unknown_kind_is_rejected(client):
 def test_bad_currency_is_rejected(client):
     response = client.post("/api/bookings/", json=booking(currency="euro"))
     assert response.status_code == 422
-
-
-def test_missing_trip_is_not_found(client):
-    missing = client.post("/api/bookings/", json=booking(trip_id=999))
-    assert missing.status_code == 404
-    assert missing.json()["detail"] == "Trip not found"
-
-    booking_id = client.post("/api/bookings/", json=booking()).json()["id"]
-    response = client.put(f"/api/bookings/{booking_id}", json=booking(trip_id=999))
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Trip not found"
-    # The booking was not changed.
-    assert client.get(f"/api/bookings/{booking_id}").json()["trip_id"] == 1

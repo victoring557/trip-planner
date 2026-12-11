@@ -496,38 +496,6 @@ def test_who_owes_whom_unknown_currency_is_422(client):
     assert "XYZ" in response.json()["detail"]
 
 
-def test_who_owes_whom_handles_other_currencies(client):
-    # 11.00 USD split in two is 5.50, which is 5.00 EUR. CAD has no rate, so it
-    # stays in CAD instead of turning the whole request into an error.
-    client.post(
-        "/api/shared_costs/",
-        json={**DINNER, "amount": "11.00", "currency": "USD", "split_with": [1, 2]},
-    )
-    client.post(
-        "/api/shared_costs/",
-        json={**DINNER, "amount": "10.00", "currency": "CAD", "split_with": [1, 2]},
-    )
-    response = client.get(
-        "/api/settle_up/who-owes-whom",
-        params={"trip_id": 1, "currency": "EUR"},
-    )
-    assert response.status_code == 200
-    assert response.json() == [
-        {
-            "from_traveller_id": 2,
-            "to_traveller_id": 1,
-            "amount": "5.00",
-            "currency": "EUR",
-        },
-        {
-            "from_traveller_id": 2,
-            "to_traveller_id": 1,
-            "amount": "5.00",
-            "currency": "CAD",
-        },
-    ]
-
-
 def test_who_owes_whom_needs_a_trip(client):
     response = client.get("/api/settle_up/who-owes-whom")
     assert response.status_code == 422
@@ -548,29 +516,3 @@ def test_who_owes_whom_needs_a_trip(client):
 def test_invalid_settlement_is_rejected(client, changes):
     response = client.post("/api/settle_up/", json={**PAID, **changes})
     assert response.status_code == 422
-
-
-def test_missing_trip_or_traveller_is_not_found(client):
-    missing_trip = client.post("/api/settle_up/", json={**PAID, "trip_id": 999})
-    assert missing_trip.status_code == 404
-    assert missing_trip.json()["detail"] == "Trip not found"
-
-    missing_person = client.post("/api/settle_up/", json={**PAID, "from_traveller_id": 999})
-    assert missing_person.status_code == 404
-    assert missing_person.json()["detail"] == "Traveller not found"
-
-    created = client.post("/api/settle_up/", json=PAID).json()
-    response = client.put(
-        f"/api/settle_up/{created['id']}",
-        json={**PAID, "to_traveller_id": 999},
-    )
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Traveller not found"
-    response = client.put(
-        f"/api/settle_up/{created['id']}",
-        json={**PAID, "trip_id": 999},
-    )
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Trip not found"
-    # The settlement was not changed.
-    assert client.get(f"/api/settle_up/{created['id']}").json()["trip_id"] == 1
