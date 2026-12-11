@@ -25,6 +25,8 @@ from src.shared_costs.service import (
     trip_totals,
     update_expense,
 )
+from src.travellers.models import Traveller
+from src.trips.models import Trip
 
 router = APIRouter()
 
@@ -32,10 +34,30 @@ router = APIRouter()
 DbSession = Annotated[Session, Depends(get_db)]
 
 NOT_FOUND = "Expense not found"
+TRIP_NOT_FOUND = "Trip not found"
+TRAVELLER_NOT_FOUND = "Traveller not found"
+WRONG_TRIP = "Traveller belongs to a different trip"
+
+
+def _check_expense(data: ExpenseCreate, db: Session) -> None:
+    """The trip and every traveller must exist, and the travellers must be on that trip."""
+    if db.get(Trip, data.trip_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    seen: set[int] = set()
+    for traveller_id in (data.paid_by_traveller_id, *data.split_with):
+        if traveller_id in seen:
+            continue
+        seen.add(traveller_id)
+        traveller = db.get(Traveller, traveller_id)
+        if traveller is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRAVELLER_NOT_FOUND)
+        if traveller.trip_id != data.trip_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=WRONG_TRIP)
 
 
 @router.post("/", response_model=ExpenseRead, status_code=status.HTTP_201_CREATED)
 def post_expense(data: ExpenseCreate, db: DbSession):
+    _check_expense(data, db)
     return create_expense(db, data)
 
 
@@ -65,6 +87,7 @@ def get_one_expense(expense_id: int, db: DbSession):
 
 @router.put("/{expense_id}", response_model=ExpenseRead)
 def put_expense(expense_id: int, data: ExpenseCreate, db: DbSession):
+    _check_expense(data, db)
     expense = update_expense(db, expense_id, data)
     if expense is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND)

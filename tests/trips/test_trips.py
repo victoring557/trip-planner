@@ -219,6 +219,35 @@ def test_delete_trip_in_use_returns_409(client, engine):
     assert client.get(f"/api/trips/{trip_id}").status_code == 200
 
 
+def test_delete_trip_with_traveller_returns_409(client):
+    trip_id = client.post("/api/trips/", json=LISBON).json()["id"]
+    created = client.post("/api/travellers/", json={"trip_id": trip_id, "name": "Ana"})
+    assert created.status_code == 201
+
+    response = client.delete(f"/api/trips/{trip_id}")
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "This trip still has travellers or other data. Remove them first."
+    )
+    # The trip and the traveller are both still there.
+    assert client.get(f"/api/trips/{trip_id}").status_code == 200
+    assert client.get("/api/travellers/").json() != []
+
+
+def test_app_engine_enables_sqlite_foreign_keys():
+    import sqlite3
+
+    from src.database import _foreign_keys_on
+
+    raw = sqlite3.connect(":memory:")
+    try:
+        assert raw.execute("PRAGMA foreign_keys").fetchone()[0] == 0
+        _foreign_keys_on(raw, None)
+        assert raw.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    finally:
+        raw.close()
+
+
 def test_end_before_start_is_rejected(client):
     response = client.post(
         "/api/trips/",

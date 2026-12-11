@@ -16,7 +16,7 @@ from src.database import Base
 class Booking(Base):
     __tablename__ = "bookings"
 
-    # trip_id is a plain number for now. The trips table isn't merged yet.
+    # trip_id is the id of a row in the trips table, stored as a plain number.
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     trip_id: Mapped[int] = mapped_column(Integer, nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False)

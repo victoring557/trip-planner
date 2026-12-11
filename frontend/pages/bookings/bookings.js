@@ -3,6 +3,7 @@
 // Owner: Victor Boros.
 
 const form = document.getElementById("booking-form");
+const tripSelect = document.getElementById("trip-select");
 const formTitle = document.getElementById("form-title");
 const submitButton = document.getElementById("submit-button");
 const cancelButton = document.getElementById("cancel-button");
@@ -14,6 +15,12 @@ const totalsValue = document.getElementById("totals-value");
 
 // The id of the booking being edited, or null when the form creates a new booking.
 let editingId = null;
+// Trip id -> name, filled by loadTrips, so the table can show the trip's name.
+let tripNames = new Map();
+
+function tripName(tripId) {
+  return tripNames.get(Number(tripId)) || `Trip ${tripId}`;
+}
 
 function showMessage(text, kind) {
   message.textContent = text;
@@ -67,7 +74,7 @@ async function removeBooking(booking) {
 function bookingRow(booking) {
   const row = tableRow(
     [
-      String(booking.trip_id),
+      tripName(booking.trip_id),
       formatDate(booking.date),
       booking.kind,
       booking.name,
@@ -136,7 +143,7 @@ async function loadTotals() {
       byTrip[total.trip_id].push(`${total.total} ${total.currency}`);
     }
     const lines = Object.entries(byTrip).map(
-      ([tripId, amounts]) => `Trip ${tripId}: ${amounts.join(" + ")}`,
+      ([tripId, amounts]) => `${tripName(tripId)}: ${amounts.join(" + ")}`,
     );
     totalsValue.textContent = lines.join(" · ");
     totalsSection.hidden = false;
@@ -181,5 +188,28 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+async function loadTrips() {
+  try {
+    const trips = await api("/api/trips/");
+    tripNames = new Map(trips.map((trip) => [trip.id, trip.name]));
+    if (trips.length === 0) {
+      tripSelect.replaceChildren(new Option("No trips yet", ""));
+      showMessage("Add a trip on the Trips page first.", "error");
+      submitButton.disabled = true;
+      return;
+    }
+    const options = trips.map(
+      (trip) => new Option(`${trip.name} (${trip.destination})`, String(trip.id)),
+    );
+    options[0].defaultSelected = true;
+    tripSelect.replaceChildren(...options);
+    tripSelect.disabled = false;
+    submitButton.disabled = false;
+  } catch (error) {
+    tripSelect.replaceChildren(new Option("Trips not available", ""));
+    showMessage(`Could not load the trips: ${error.message}`, "error");
+  }
+}
+
 renderHeader("bookings");
-loadBookings();
+loadTrips().then(() => loadBookings());

@@ -74,7 +74,26 @@ def client(engine):
 
     app.dependency_overrides[get_db] = override_get_db
     # Not used as a context manager, so the app's startup (init_db) does not run.
-    yield TestClient(app)
+    test_client = TestClient(app)
+    # Trips 1 and 2, travellers 1-3 on trip 1, traveller 4 on trip 2.
+    for name, destination in (("Summer in Lisbon", "Lisbon"), ("Porto", "Porto")):
+        created = test_client.post(
+            "/api/trips/",
+            json={
+                "name": name,
+                "destination": destination,
+                "start_date": "2026-07-01",
+                "end_date": "2026-07-05",
+            },
+        )
+        assert created.status_code == 201
+    for person, trip_id in (("Ana", 1), ("Luis", 1), ("Sam", 1), ("Rita", 2)):
+        created = test_client.post(
+            "/api/travellers/",
+            json={"trip_id": trip_id, "name": person},
+        )
+        assert created.status_code == 201
+    yield test_client
     app.dependency_overrides.clear()
 
 
@@ -244,7 +263,10 @@ def test_create_expense_split_between_travellers(client):
 
 def test_list_expenses_reads_the_database_and_filters_by_trip(client):
     client.post("/api/shared_costs/", json=DINNER)
-    client.post("/api/shared_costs/", json={**DINNER, "trip_id": 2, "description": "Taxi"})
+    client.post(
+        "/api/shared_costs/",
+        json={**DINNER, "trip_id": 2, "paid_by_traveller_id": 4, "description": "Taxi"},
+    )
 
     response = client.get("/api/shared_costs/")
     assert response.status_code == 200
@@ -301,7 +323,10 @@ def test_totals_endpoint(client):
     client.post("/api/shared_costs/", json=DINNER)
     client.post("/api/shared_costs/", json={**DINNER, "amount": "15.50"})
     client.post("/api/shared_costs/", json={**DINNER, "paid_by_traveller_id": 2, "amount": "20"})
-    client.post("/api/shared_costs/", json={**DINNER, "trip_id": 2, "amount": "500.00"})
+    client.post(
+        "/api/shared_costs/",
+        json={**DINNER, "trip_id": 2, "paid_by_traveller_id": 4, "amount": "500.00"},
+    )
 
     response = client.get("/api/shared_costs/totals", params={"trip_id": 1})
     assert response.status_code == 200
@@ -317,7 +342,10 @@ def test_balances_endpoint(client):
         "/api/shared_costs/",
         json={**DINNER, "paid_by_traveller_id": 2, "amount": "30.00", "split_with": [2, 3]},
     )
-    client.post("/api/shared_costs/", json={**DINNER, "trip_id": 2, "amount": "500.00"})
+    client.post(
+        "/api/shared_costs/",
+        json={**DINNER, "trip_id": 2, "paid_by_traveller_id": 4, "amount": "500.00"},
+    )
 
     response = client.get("/api/shared_costs/balances", params={"trip_id": 1})
     assert response.status_code == 200
@@ -360,3 +388,44 @@ def test_balances_endpoint(client):
 def test_invalid_expense_is_rejected(client, changes):
     response = client.post("/api/shared_costs/", json={**DINNER, **changes})
     assert response.status_code == 422
+
+
+def test_missing_trip_or_traveller_is_rejected(client):
+    missing_trip = client.post("/api/shared_costs/", json={**DINNER, "trip_id": 999})
+    assert missing_trip.status_code == 404
+    assert missing_trip.json()["detail"] == "Trip not found"
+
+    missing_person = client.post(
+        "/api/shared_costs/",
+        json={**DINNER, "paid_by_traveller_id": 999},
+    )
+    assert missing_person.status_code == 404
+    assert missing_person.json()["detail"] == "Traveller not found"
+
+    # Traveller 4 is on trip 2, not on trip 1.
+    other_trip = client.post(
+        "/api/shared_costs/",
+        json={**DINNER, "paid_by_traveller_id": 4},
+    )
+    assert other_trip.status_code == 400
+    assert other_trip.json()["detail"] == "Traveller belongs to a different trip"
+
+    created = client.post("/api/shared_costs/", json=DINNER).json()
+    response = client.put(
+        f"/api/shared_costs/{created['id']}",
+        json={**DINNER, "trip_id": 999},
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Trip not found"
+    response = client.put(
+        f"/api/shared_costs/{created['id']}",
+        json={**DINNER, "split_with": [1, 999]},
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Traveller not found"
+    response = client.put(
+        f"/api/shared_costs/{created['id']}",
+        json={**DINNER, "split_with": [4]},
+    )
+    assert response.status_code == 400
+    assert client.get(f"/api/shared_costs/{created['id']}").json()["description"] == "Dinner in Lisbon"

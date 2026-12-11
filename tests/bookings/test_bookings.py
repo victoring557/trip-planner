@@ -59,7 +59,20 @@ def client(engine):
 
     app.dependency_overrides[get_db] = override_get_db
     # Not used as a context manager, so init_db doesn't run on startup.
-    yield TestClient(app)
+    test_client = TestClient(app)
+    # Create and update need a real trip. Two trips cover trip_id 1 and 2.
+    for name, destination in (("Summer in Lisbon", "Lisbon"), ("Porto", "Porto")):
+        created = test_client.post(
+            "/api/trips/",
+            json={
+                "name": name,
+                "destination": destination,
+                "start_date": "2026-07-01",
+                "end_date": "2026-07-05",
+            },
+        )
+        assert created.status_code == 201
+    yield test_client
     app.dependency_overrides.clear()
 
 
@@ -232,3 +245,16 @@ def test_unknown_kind_is_rejected(client):
 def test_bad_currency_is_rejected(client):
     response = client.post("/api/bookings/", json=booking(currency="euro"))
     assert response.status_code == 422
+
+
+def test_missing_trip_is_not_found(client):
+    missing = client.post("/api/bookings/", json=booking(trip_id=999))
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Trip not found"
+
+    booking_id = client.post("/api/bookings/", json=booking()).json()["id"]
+    response = client.put(f"/api/bookings/{booking_id}", json=booking(trip_id=999))
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Trip not found"
+    # The booking was not changed.
+    assert client.get(f"/api/bookings/{booking_id}").json()["trip_id"] == 1

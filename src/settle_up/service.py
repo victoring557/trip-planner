@@ -6,7 +6,8 @@ Shared costs already has each traveller's balance (paid minus their share).
 A positive balance means the group owes them money. A negative balance means
 they owe the group. This module turns those balances into a short list of
 payments, after subtracting settlements that were already recorded, and after
-converting every amount into one currency.
+converting EUR, USD, GBP, CHF and JPY into one currency. Any other currency
+is settled on its own, with no conversion.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -14,7 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.settle_up.currency import CENT, convert, normalize_currency
+from src.settle_up.currency import CENT, RATES_PER_EUR, convert, normalize_currency
 from src.settle_up.models import Settlement
 from src.settle_up.schemas import PaymentOut, SettlementCreate
 from src.shared_costs.schemas import PersonBalance
@@ -153,9 +154,36 @@ def match_payments(nets: dict[int, Decimal], currency: str) -> list[PaymentOut]:
     return payments
 
 
+def _payments_in_one_currency(balances: list[PersonBalance], currency: str) -> list[PaymentOut]:
+    """Who owes whom in one currency, with no conversion."""
+    nets: dict[int, Decimal] = {}
+    for row in balances:
+        nets[row.traveller_id] = nets.get(row.traveller_id, Decimal("0.00")) + row.balance
+    rounded = {
+        traveller_id: amount.quantize(CENT, rounding=ROUND_HALF_UP)
+        for traveller_id, amount in nets.items()
+    }
+    return match_payments(rounded, currency)
+
+
 def who_owes_whom(db: Session, trip_id: int, currency: str) -> list[PaymentOut]:
-    """Payments that settle one trip, in the chosen currency."""
+    """Payments that settle one trip.
+
+    EUR, USD, GBP, CHF and JPY are converted into the chosen currency.
+    Any other currency is settled on its own, so it does not raise an error.
+    """
     target = normalize_currency(currency)
     balances = trip_balances(db, trip_id)
     settlements = list_settlements(db, trip_id)
-    return match_payments(net_positions(balances, settlements, target), target)
+
+    known = [row for row in balances if row.currency.strip().upper() in RATES_PER_EUR]
+    payments = match_payments(net_positions(known, settlements, target), target)
+
+    others: dict[str, list[PersonBalance]] = {}
+    for row in balances:
+        code = row.currency.strip().upper()
+        if code not in RATES_PER_EUR:
+            others.setdefault(code, []).append(row)
+    for code in sorted(others):
+        payments.extend(_payments_in_one_currency(others[code], code))
+    return payments
