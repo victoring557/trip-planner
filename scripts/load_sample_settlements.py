@@ -11,6 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from src.database import SessionLocal, init_db
+from src.settle_up.currency import normalize_currency
 from src.settle_up.models import Settlement
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ def load_sample_settlements(path: Path | None = None) -> int:
                         from_traveller_id=int(row["from_traveller_id"]),
                         to_traveller_id=int(row["to_traveller_id"]),
                         amount=Decimal(row["amount"]),
-                        currency=row["currency"].strip().upper(),
+                        currency=normalize_currency(row["currency"]),
                         date=date.fromisoformat(row["date"]),
                     )
                 )

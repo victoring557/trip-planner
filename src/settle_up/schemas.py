@@ -12,6 +12,8 @@ from pydantic import (
     model_validator,
 )
 
+from src.settle_up.currency import RATES_PER_EUR
+
 
 class SettlementCreate(BaseModel):
     trip_id: int
@@ -33,8 +35,9 @@ class SettlementCreate(BaseModel):
     @classmethod
     def currency_code(cls, value: str) -> str:
         code = value.strip().upper()
-        if len(code) != 3 or not code.isalpha():
-            raise ValueError("currency must be 3 letters")
+        if code not in RATES_PER_EUR:
+            known = ", ".join(sorted(RATES_PER_EUR))
+            raise ValueError(f"unknown currency. Use one of: {known}")
         return code
 
     @model_validator(mode="after")
@@ -54,6 +57,19 @@ class SettlementOut(BaseModel):
     amount: Decimal
     currency: str
     date: date
+
+    @field_serializer("amount")
+    def amount_as_string(self, value: Decimal) -> str:
+        return str(value.quantize(Decimal("0.01")))
+
+
+class PaymentOut(BaseModel):
+    """One payment that clears part of what is still owed."""
+
+    from_traveller_id: int
+    to_traveller_id: int
+    amount: Decimal
+    currency: str
 
     @field_serializer("amount")
     def amount_as_string(self, value: Decimal) -> str:

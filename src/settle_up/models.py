@@ -16,7 +16,8 @@ from src.database import Base
 class Settlement(Base):
     __tablename__ = "settlements"
 
-    # No foreign keys yet. The other modules' tables are still stubs.
+    # trip_id and the traveller ids refer to the other modules.
+    # No foreign key, so a settlement does not block deleting a trip.
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     trip_id: Mapped[int] = mapped_column(Integer, nullable=False)
     from_traveller_id: Mapped[int] = mapped_column(Integer, nullable=False)

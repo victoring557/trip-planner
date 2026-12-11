@@ -81,6 +81,16 @@ uv run uvicorn src.main:app --reload
 ```
  
 Then open http://127.0.0.1:8000/docs for the API and http://127.0.0.1:8000/app/ for the web pages.
+
+## Settle-up
+
+Who owes whom is `GET /api/settle_up/who-owes-whom?trip_id=1&currency=EUR`.
+
+It reads each traveller's balance from shared costs (positive means the group owes them, negative means they owe the group), subtracts settlements already recorded for that trip, converts every amount into the chosen currency, and returns a short list of payments that clears what is left. The biggest debtor pays the biggest creditor first. A recorded settlement is money that has already been paid: it raises the payer's balance and lowers the receiver's.
+
+Rates are fixed, with the euro as the base. They are not live rates. 1 EUR is 1.10 USD, 0.85 GBP, 0.95 CHF and 160 JPY. An unknown currency, on a settlement or on this result, returns 422.
+
+Settlements themselves are the usual create, list, read, update and delete under `/api/settle_up/`. The page is at `/app/pages/settle_up/`.
  
 ## Running the checks
  
