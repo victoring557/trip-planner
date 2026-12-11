@@ -48,3 +48,28 @@ class BudgetOut(BaseModel):
     @field_serializer("amount")
     def amount_as_string(self, value: Decimal) -> str:
         return str(value.quantize(Decimal("0.01")))
+
+
+class CategoryLeft(BaseModel):
+    """The calculated result for one category, in one currency.
+
+    budget:             the limit set for the category (0.00 if there is none)
+    spent_bookings:     the bookings of the trip counted in this category
+    spent_shared_costs: the shared costs of the trip counted in this category
+    spent:              spent_bookings + spent_shared_costs
+    left:               budget - spent. Negative means over budget.
+    has_budget:         False when money was spent but no budget was set for it
+    """
+
+    category: str
+    currency: str
+    has_budget: bool
+    budget: Decimal
+    spent_bookings: Decimal
+    spent_shared_costs: Decimal
+    spent: Decimal
+    left: Decimal
+
+    @field_serializer("budget", "spent_bookings", "spent_shared_costs", "spent", "left")
+    def amount_as_string(self, value: Decimal) -> str:
+        return str(value.quantize(Decimal("0.01")))
