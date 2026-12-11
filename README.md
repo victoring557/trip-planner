@@ -82,6 +82,15 @@ uv run uvicorn src.main:app --reload
  
 Then open http://127.0.0.1:8000/docs for the API and http://127.0.0.1:8000/app/ for the web pages.
 
+## Running with Docker
+
+```bash
+cp .env.example .env
+docker compose up
+```
+
+Open http://localhost:8080/app/ for the web pages and http://localhost:8000/docs for the API.
+
 ## Settle-up
 
 Who owes whom is `GET /api/settle_up/who-owes-whom?trip_id=1&currency=EUR`.
