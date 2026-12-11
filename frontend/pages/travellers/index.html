@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Travellers · Trip planner</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+    <style>
+      /* Travellers page only. */
+      .form-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      button.secondary:hover {
+        background: var(--bg);
+      }
+      button.danger {
+        background: transparent;
+        color: var(--error);
+        border: 1px solid var(--line);
+      }
+      button.danger:hover {
+        background: #fdecea;
+      }
+      td.actions {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.actions button {
+        padding: 0.3rem 0.65rem;
+        font-size: 0.85rem;
+        margin-left: 0.35rem;
+      }
+      tr.editing td {
+        background: #eef4ff;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .totals {
+        margin-top: 1rem;
+        padding: 0.75rem;
+        background: var(--bg);
+        border-radius: 6px;
+      }
+      .totals .label {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 0.4rem;
+      }
+      .totals .value {
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <h1>Travellers</h1>
+      <p class="subtitle">Add the people on a trip, and see the cost per person.</p>
+
+      <section class="card">
+        <h2 id="form-title">New traveller</h2>
+        <form class="grid" id="traveller-form">
+          <label>
+            Trip
+            <select name="trip_id" id="trip-select" required disabled>
+              <option value="">Loading…</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input name="name" required maxlength="100" placeholder="Ana" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" id="submit-button" disabled>Add traveller</button>
+            <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
+          </div>
+        </form>
+        <p class="message" id="form-message" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>All travellers</h2>
+        <table id="travellers-table" hidden>
+          <thead>
+            <tr>
+              <th>Trip ID</th>
+              <th>Name</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="travellers-empty">Loading…</p>
+        <div class="totals" id="costs-section" hidden>
+          <div class="label">Cost per person</div>
+          <div class="value" id="costs-value">—</div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app/app.js"></script>
+    <script src="/app/pages/travellers/travellers.js"></script>
+  </body>
+</html>
