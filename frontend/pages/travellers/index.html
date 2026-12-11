@@ -74,15 +74,17 @@
         <h2 id="form-title">New traveller</h2>
         <form class="grid" id="traveller-form">
           <label>
-            Trip ID
-            <input name="trip_id" type="number" required min="1" placeholder="1" />
+            Trip
+            <select name="trip_id" id="trip-select" required disabled>
+              <option value="">Loading…</option>
+            </select>
           </label>
           <label>
             Name
             <input name="name" required maxlength="100" placeholder="Ana" />
           </label>
           <div class="form-actions">
-            <button type="submit" id="submit-button">Add traveller</button>
+            <button type="submit" id="submit-button" disabled>Add traveller</button>
             <button type="button" class="secondary" id="cancel-button" hidden>Cancel</button>
           </div>
         </form>

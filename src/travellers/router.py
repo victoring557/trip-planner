@@ -23,15 +23,19 @@ from src.travellers.service import (
     list_travellers,
     update_traveller,
 )
+from src.trips.models import Trip
 
 router = APIRouter()
 
 DbSession = Annotated[Session, Depends(get_db)]
 NOT_FOUND = "Traveller not found"
+TRIP_NOT_FOUND = "Trip not found"
 
 
 @router.post("/", response_model=TravellerOut, status_code=201)
 def post_traveller(data: TravellerCreate, db: DbSession):
+    if db.get(Trip, data.trip_id) is None:
+        raise HTTPException(status_code=404, detail=TRIP_NOT_FOUND)
     return create_traveller(db, data)
 
 
@@ -55,6 +59,8 @@ def get_one_traveller(traveller_id: int, db: DbSession):
 
 @router.put("/{traveller_id}", response_model=TravellerOut)
 def put_traveller(traveller_id: int, data: TravellerCreate, db: DbSession):
+    if db.get(Trip, data.trip_id) is None:
+        raise HTTPException(status_code=404, detail=TRIP_NOT_FOUND)
     traveller = update_traveller(db, traveller_id, data)
     if traveller is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)

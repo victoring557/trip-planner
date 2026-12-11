@@ -3,6 +3,7 @@
 // Owner: Jorge Plaza.
 
 const form = document.getElementById("traveller-form");
+const tripSelect = document.getElementById("trip-select");
 const formTitle = document.getElementById("form-title");
 const submitButton = document.getElementById("submit-button");
 const cancelButton = document.getElementById("cancel-button");
@@ -164,5 +165,28 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+async function loadTrips() {
+  try {
+    const trips = await api("/api/trips/");
+    if (trips.length === 0) {
+      tripSelect.replaceChildren(new Option("No trips yet", ""));
+      showMessage("Add a trip on the Trips page first.", "error");
+      submitButton.disabled = true;
+      return;
+    }
+    const options = trips.map(
+      (trip) => new Option(`${trip.name} (${trip.destination})`, String(trip.id)),
+    );
+    options[0].defaultSelected = true;
+    tripSelect.replaceChildren(...options);
+    tripSelect.disabled = false;
+    submitButton.disabled = false;
+  } catch (error) {
+    tripSelect.replaceChildren(new Option("Trips not available", ""));
+    showMessage(`Could not load the trips: ${error.message}`, "error");
+  }
+}
+
 renderHeader("travellers");
+loadTrips();
 loadTravellers();
