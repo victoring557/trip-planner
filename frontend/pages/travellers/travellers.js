@@ -15,6 +15,12 @@ const costsValue = document.getElementById("costs-value");
 
 // The id of the traveller being edited, or null when the form creates a new traveller.
 let editingId = null;
+// Trip id -> name, filled by loadTrips, so the table can show the trip's name.
+let tripNames = new Map();
+
+function tripName(tripId) {
+  return tripNames.get(Number(tripId)) || `Trip ${tripId}`;
+}
 
 function showMessage(text, kind) {
   message.textContent = text;
@@ -62,7 +68,7 @@ async function removeTraveller(traveller) {
 }
 
 function travellerRow(traveller) {
-  const row = tableRow([String(traveller.trip_id), traveller.name]);
+  const row = tableRow([tripName(traveller.trip_id), traveller.name]);
   row.dataset.id = String(traveller.id);
 
   const actions = document.createElement("td");
@@ -124,7 +130,7 @@ async function loadCosts() {
       byTrip[cost.trip_id].push(`${cost.cost_per_person} ${cost.currency}`);
     }
     const lines = Object.entries(byTrip).map(
-      ([tripId, amounts]) => `Trip ${tripId}: ${amounts.join(" + ")}`,
+      ([tripId, amounts]) => `${tripName(tripId)}: ${amounts.join(" + ")}`,
     );
     costsValue.textContent = lines.join(" · ");
     costsSection.hidden = false;
@@ -168,6 +174,7 @@ form.addEventListener("submit", async (event) => {
 async function loadTrips() {
   try {
     const trips = await api("/api/trips/");
+    tripNames = new Map(trips.map((trip) => [trip.id, trip.name]));
     if (trips.length === 0) {
       tripSelect.replaceChildren(new Option("No trips yet", ""));
       showMessage("Add a trip on the Trips page first.", "error");
@@ -188,5 +195,4 @@ async function loadTrips() {
 }
 
 renderHeader("travellers");
-loadTrips();
-loadTravellers();
+loadTrips().then(() => loadTravellers());
