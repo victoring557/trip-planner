@@ -428,4 +428,6 @@ def test_missing_trip_or_traveller_is_rejected(client):
         json={**DINNER, "split_with": [4]},
     )
     assert response.status_code == 400
-    assert client.get(f"/api/shared_costs/{created['id']}").json()["description"] == "Dinner in Lisbon"
+    assert (
+        client.get(f"/api/shared_costs/{created['id']}").json()["description"] == "Dinner in Lisbon"
+    )

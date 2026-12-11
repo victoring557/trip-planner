@@ -495,6 +495,7 @@ def test_who_owes_whom_unknown_currency_is_422(client):
     assert response.status_code == 422
     assert "XYZ" in response.json()["detail"]
 
+
 def test_who_owes_whom_handles_other_currencies(client):
     # 11.00 USD split in two is 5.50, which is 5.00 EUR. CAD has no rate, so it
     # stays in CAD instead of turning the whole request into an error.
