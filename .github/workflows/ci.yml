@@ -20,3 +20,37 @@ jobs:
       - name: Tests
         # Exit code 5 means pytest found no tests, which is fine until the modules add theirs.
         run: uv run pytest || [ $? -eq 5 ]
+
+  images:
+    # Build the two images and push them to our Azure registry, only after checks pass on main
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      REGISTRY: ${{ vars.ACR_NAME }}.azurecr.io
+    steps:
+      - uses: actions/checkout@v4
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Registry login
+        run: az acr login --name ${{ vars.ACR_NAME }}
+      - name: Build and push api
+        run: |
+          docker build -t $REGISTRY/api:${{ github.sha }} .
+          docker push $REGISTRY/api:${{ github.sha }}
+      - name: Build and push web
+        run: |
+          # the web Dockerfile comes in Jorge's part, skip until it is on main
+          if [ ! -f frontend/Dockerfile ]; then
+            echo "frontend/Dockerfile not found yet, skipping web image"
+            exit 0
+          fi
+          docker build -t $REGISTRY/web:${{ github.sha }} frontend
+          docker push $REGISTRY/web:${{ github.sha }}
