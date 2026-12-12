@@ -4,33 +4,68 @@ Trip planner is one product made of six modules: one FastAPI API, one database a
 
 ## How the parts fit
 
+The same two images run on a laptop with Docker Compose and on Azure. Only their settings (environment variables) change.
+
+### On Azure
+
 ```mermaid
 flowchart LR
     user([Browser])
+    dev([Merge into main])
 
-    subgraph web["web container (nginx)"]
-        pages["Frontend<br/>shell, dashboard,<br/>one page per module"]
+    subgraph gh["GitHub Actions (.github/workflows/ci.yml)"]
+        checks["checks<br/>Ruff + pytest"] --> images["images<br/>build api + web,<br/>tag = commit"] --> deploy["deploy<br/>update both apps"]
     end
 
-    subgraph api["api container (FastAPI)"]
-        main["src/main.py<br/>one app, one router per module"]
-        trips["Trips"]
-        travellers["Travellers"]
-        bookings["Bookings"]
-        shared["Shared costs"]
-        budget["Budget"]
-        settle["Settle-up + currency"]
-        dbmod["src/database.py<br/>Base, get_db, init_db"]
+    acr[("Container registry<br/>smdg5tripplanner")]
+
+    subgraph env["Container Apps environment trip-env (rg-smd-g5, West Europe)"]
+        web["trip-web<br/>nginx + the pages<br/>API_BASE = API address"]
+        api["trip-api<br/>FastAPI, one router per module<br/>CORS_ORIGINS = web address"]
     end
 
-    db[("Database<br/>SQLite file, set by DATABASE_URL")]
+    sql[("Azure SQL, serverless<br/>smd-g5-trip-sql / tripplanner")]
 
-    user -->|"http://localhost:8080/app/"| pages
-    pages -->|"/api/... proxied by nginx"| main
+    dev --> checks
+    images -->|"push (OIDC sign-in,<br/>identity smd-g5-github)"| acr
+    deploy --> web & api
+    acr -.->|"pull images"| web & api
+    user -->|"https://trip-web…/app/"| web
+    user -->|"the pages call https://trip-api…/api/…"| api
+    api -->|"DATABASE_URL (secret)"| sql
+```
+
+### On a laptop (Docker Compose)
+
+```mermaid
+flowchart LR
+    user([Browser])
+    web["web<br/>nginx + the pages<br/>localhost:8080"]
+    api["api<br/>FastAPI<br/>localhost:8000"]
+    db[("SQLite file<br/>data/trip_planner.db")]
+
+    user -->|"http://localhost:8080/app/"| web
+    user -->|"the pages call http://localhost:8000/api/…"| api
+    api --> db
+```
+
+### Inside the API
+
+```mermaid
+flowchart LR
+    main["src/main.py<br/>one app, CORS"]
+    trips["Trips"]
+    travellers["Travellers"]
+    bookings["Bookings"]
+    shared["Shared costs"]
+    budget["Budget"]
+    settle["Settle-up + currency"]
+    dbmod["src/database.py<br/>Base, get_db, init_db"]
+
     main --> trips & travellers & bookings & shared & budget & settle
     trips & travellers & bookings & shared & budget & settle --> dbmod
-    dbmod --> db
     settle -.->|"uses the balances"| shared
+    travellers -.->|"cost per person uses bookings"| bookings
 ```
 
 ## The modules
@@ -54,25 +89,27 @@ Every module has the same four files in `src/<module>/`: `models.py` (tables), `
 
 ## One request, step by step
 
-1. The browser opens a page, for example `/app/pages/shared_costs/`, served by nginx.
-2. The page's JavaScript calls `/api/shared_costs/balances?trip_id=1`.
-3. nginx passes every `/api/` request to the `api` container on port 8000.
-4. FastAPI sends it to the Shared costs router. The router gets a database session from `get_db`.
-5. The service reads the expenses, calculates the balances and returns JSON.
+1. The browser opens a page, for example `/app/pages/shared_costs/`, served by the `web` container (nginx).
+2. The page loads `config.js`, which says where the API is (`API_BASE`). `write-config.sh` wrote it from an environment variable when the container started.
+3. The page's JavaScript calls `API_BASE + /api/shared_costs/balances?trip_id=1`.
+4. The API checks that the page's address is in `CORS_ORIGINS`, so the browser accepts the answer.
+5. FastAPI sends the request to the Shared costs router, which gets a database session from `get_db`.
+6. The service reads the expenses, calculates the balances and returns JSON.
 
 ## Running it
 
-| How | Command | Web pages | API docs |
-|---|---|---|---|
-| Docker (whole product) | `cp .env.example .env` then `docker compose up` | http://localhost:8080/app/ | http://localhost:8000/docs |
-| Local (development) | `uv sync` then `uv run uvicorn src.main:app --reload` | http://127.0.0.1:8000/app/ | http://127.0.0.1:8000/docs |
+| Where | How | Web pages | API docs | Database |
+|---|---|---|---|---|
+| Azure | every merge into `main` deploys itself | https://trip-web.purpledune-4943c252.westeurope.azurecontainerapps.io/app/ | https://trip-api.purpledune-4943c252.westeurope.azurecontainerapps.io/docs | Azure SQL, serverless |
+| Docker Compose | `cp .env.example .env` then `docker compose up --build` | http://localhost:8080/app/ | http://localhost:8000/docs | SQLite in `data/` |
+| Local (development) | `uv sync` then `uv run uvicorn src.main:app --reload` | http://127.0.0.1:8000/app/ | http://127.0.0.1:8000/docs | SQLite in `data/` |
 
-Settings come from environment variables. `DATABASE_URL` picks the database: with Docker it comes from `.env` (`sqlite:////app/data/trip_planner.db`, kept in the `data/` folder through a volume), and without it the app uses the SQLite file `data/trip_planner.db`.
+| Setting | Azure | Docker Compose |
+|---|---|---|
+| `DATABASE_URL` (API) | `mssql+pymssql://…` to Azure SQL, kept as a secret of `trip-api` | `sqlite:////app/data/trip_planner.db` from `.env` |
+| `CORS_ORIGINS` (API) | the address of `trip-web` | `http://localhost:8080` from `.env` |
+| `API_BASE` (web) | the address of `trip-api` | `http://localhost:8000` in `docker-compose.yml` |
 
-## Quality checks
+## Quality and delivery
 
-GitHub Actions runs Ruff (lint and format) and pytest on every pull request. `main` is protected: each change needs a pull request approved by another member.
-
-## Milestone 4: the cloud (planned)
-
-On Azure the same two containers run as two Container Apps, each with its own public address: `api` (FastAPI) and `web` (nginx with the frontend). The images are built by GitHub Actions, and the database moves to an Azure-managed one, chosen through `DATABASE_URL`.
+`main` is protected: each change needs a pull request approved by another member. On every pull request, GitHub Actions runs Ruff and the tests (`checks`). On every push to `main`, it also builds and pushes the two images, tagged with the commit (`images`), and updates both Container Apps to them (`deploy`). GitHub signs in to Azure as the managed identity `smd-g5-github` with OIDC: no password is stored anywhere. The Azure resources, their cost and the commands that created them are in the README, under "Running on Azure".

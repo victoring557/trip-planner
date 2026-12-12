@@ -54,3 +54,40 @@ jobs:
           fi
           docker build -t $REGISTRY/web:${{ github.sha }} frontend
           docker push $REGISTRY/web:${{ github.sha }}
+
+  deploy:
+    # Deploy the images of this commit to the two Container Apps, then check that the API answers
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      REGISTRY: ${{ vars.ACR_NAME }}.azurecr.io
+      RG: ${{ vars.RESOURCE_GROUP }}
+    steps:
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the API
+        run: az containerapp update --name trip-api --resource-group $RG --image $REGISTRY/api:${{ github.sha }} --output none
+      - name: Deploy the web pages
+        run: az containerapp update --name trip-web --resource-group $RG --image $REGISTRY/web:${{ github.sha }} --output none
+      - name: Check that the API answers
+        run: |
+          API_URL=https://$(az containerapp show --name trip-api --resource-group $RG --query properties.configuration.ingress.fqdn --output tsv)
+          # The first request may wake the API (and the database) up: try for up to two minutes.
+          for attempt in $(seq 1 12); do
+            if curl --silent --fail --max-time 10 "$API_URL/api/trips/"; then
+              echo
+              echo "The API answers at $API_URL"
+              exit 0
+            fi
+            echo "Attempt $attempt: no answer yet"
+            sleep 10
+          done
+          echo "The API doesn't answer at $API_URL"
+          exit 1
