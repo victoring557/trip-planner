@@ -19,3 +19,6 @@ RUN printf '%s\n' \
 
 COPY write-config.sh /docker-entrypoint.d/40-write-config.sh
 RUN chmod +x /docker-entrypoint.d/40-write-config.sh
+
+# The script is copied in with the pages above: keep it out of the served site.
+RUN rm /usr/share/nginx/html/app/write-config.sh

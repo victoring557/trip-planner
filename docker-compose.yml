@@ -9,11 +9,11 @@ services:
       - ./data:/app/data
 
   web:
-    image: nginx:alpine
+    # The same nginx image that runs on Azure. write-config.sh writes config.js from API_BASE.
+    build: ./frontend
     ports:
       - "8080:80"
-    volumes:
-      - ./frontend:/usr/share/nginx/html/app:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    environment:
+      API_BASE: http://localhost:8000
     depends_on:
       - api
