@@ -6,7 +6,9 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.115",
     "sqlalchemy>=2.0",
-    "pymssql>=2.3",  # driver for Azure SQL (mssql+pymssql:// in DATABASE_URL)
+    # Driver for Azure SQL (mssql+pymssql:// in DATABASE_URL). Only needed in the Linux
+    # container on Azure; it has no package for macOS, and locally we use SQLite.
+    "pymssql>=2.3; sys_platform == 'linux'",
 ]
 
 [dependency-groups]
