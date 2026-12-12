@@ -8,10 +8,12 @@ Start it with:  uv run uvicorn src.main:app --reload
 The web pages in frontend/ are served at http://127.0.0.1:8000/app/
 """
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -32,6 +34,21 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Trip planner", lifespan=lifespan)
+
+# CORS: the web pages may call the API from another address (on Azure the web and the API
+# are two Container Apps; in Docker Compose the pages are on :8080 and the API on :8000).
+# CORS_ORIGINS lists the allowed page addresses, separated by commas. Empty = no other address.
+CORS_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(trips_router, prefix="/api/trips", tags=["Trips"])
 app.include_router(travellers_router, prefix="/api/travellers", tags=["Travellers"])

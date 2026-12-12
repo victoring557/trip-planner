@@ -1,0 +1,4 @@
+# Build files that must not be served as part of the site
+Dockerfile
+.dockerignore
+README.md
