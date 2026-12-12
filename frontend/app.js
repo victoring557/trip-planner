@@ -1,7 +1,8 @@
 // Shared frontend shell: navigation, API helper and formatting.
 // Owner: Carlos Parra (Frontend shell and dashboard).
 //
-// Every page loads this file and has an empty <header id="site-header"></header>.
+// Every page loads /app/config.js, then this file, and has an empty
+// <header id="site-header"></header>.
 // To add your module's page, create frontend/pages/<module>/index.html.
 // The menu link turns on by itself once that file exists.
 
@@ -72,14 +73,31 @@ async function renderHeader(activeKey) {
   header.replaceChildren(inner);
 }
 
-// Calls the team API. Returns the parsed JSON, or throws an Error with a readable message.
+// The API's address, from config.js. Empty = same address as the pages.
+function apiBase() {
+  return String(window.API_BASE || "").replace(/\/+$/, "");
+}
+
+// Calls the team API: api("/api/trips/") goes to API_BASE + "/api/trips/".
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  const headers = { ...options.headers };
+  // Only send Content-Type with a body, so plain GETs to another address
+  // don't need an extra CORS preflight request.
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  let response;
+  try {
+    response = await fetch(apiBase() + path, { ...options, headers });
+  } catch {
+    // Network error, wrong API_BASE, or the browser blocked the call (CORS).
+    throw new Error(`Could not reach the API at ${apiBase() || window.location.origin}`);
+  }
   const text = await response.text();
-  const body = text ? JSON.parse(text) : null;
+  let body = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // Not JSON (for example an HTML error page from a proxy).
+  }
   if (!response.ok) {
     throw new Error(errorMessage(body) || `Request failed (${response.status})`);
   }
