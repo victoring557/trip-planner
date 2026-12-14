@@ -176,13 +176,7 @@ def trip_amount_left(db: Session, trip_id: int) -> list[CategoryLeft]:
     """Amount left per category for one trip, using the trip's budgets, bookings
     and shared costs."""
     # Oldest budget first, so a category is shown with the name it was first given.
-    # .all() reads each result completely before the next query: Azure SQL (pymssql)
-    # can't keep several open results on one connection and mixes their rows up.
-    budgets = db.scalars(select(Budget).where(Budget.trip_id == trip_id).order_by(Budget.id)).all()
-    bookings = db.scalars(
-        select(Booking).where(Booking.trip_id == trip_id).order_by(Booking.id)
-    ).all()
-    expenses = db.scalars(
-        select(Expense).where(Expense.trip_id == trip_id).order_by(Expense.id)
-    ).all()
+    budgets = db.scalars(select(Budget).where(Budget.trip_id == trip_id).order_by(Budget.id))
+    bookings = db.scalars(select(Booking).where(Booking.trip_id == trip_id).order_by(Booking.id))
+    expenses = db.scalars(select(Expense).where(Expense.trip_id == trip_id).order_by(Expense.id))
     return amount_left(budgets, bookings, expenses)

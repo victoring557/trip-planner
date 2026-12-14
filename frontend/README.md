@@ -18,8 +18,7 @@ http://127.0.0.1:8000/app/ (http://127.0.0.1:8000/ redirects there).
 | `index.html`, `dashboard.js` | The dashboard: pick a trip and see every module's numbers for it (from `GET /api/<module>/`, filtered by `trip_id`), plus the upcoming trips |
 | `config.js` | Where the API is: `window.API_BASE` (empty = same address as the pages) |
 | `app.js` | Shared shell: the header and menu, the `api()` helper, date formatting |
-| `styles.css` | Shared styles (cards, tiles, tables, forms, buttons, the dashboard hero) |
-| `assets/` | The dashboard hero illustration and the font (Plus Jakarta Sans, SIL Open Font Licence) |
+| `styles.css` | Shared styles (cards, tiles, tables, forms, buttons) |
 | `pages/trips/` | The Trips page (Carlos) |
 
 ## Where the pages find the API (`API_BASE`)
