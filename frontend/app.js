@@ -27,8 +27,8 @@ async function pageExists(url) {
 }
 
 // The header: the logo, then the journey bar. The dashboard and the six parts
-// are stops on a dotted flight path; a plane sits at the page you are on and
-// flies over from the page you came from.
+// are stops on an arcing flight path; a plane sits at the page you are on and
+// flies along the arcs from the page you came from.
 async function renderHeader(activeKey) {
   const header = document.getElementById("site-header");
   if (!header) return;
@@ -46,12 +46,6 @@ async function renderHeader(activeKey) {
   const nav = document.createElement("nav");
   nav.className = "site-nav journey";
   nav.setAttribute("aria-label", "Trip steps");
-  const track = document.createElement("div");
-  track.className = "track";
-  const fill = document.createElement("div");
-  fill.className = "fill";
-  nav.append(track, fill);
-
   const checks = MODULES.map((module) =>
     pageExists(`${APP_ROOT}pages/${module.key}/index.html`),
   );
@@ -76,6 +70,17 @@ async function renderHeader(activeKey) {
     nav.appendChild(item);
   });
 
+  // The flight path is drawn in an SVG under the stops: a dashed route and,
+  // over it, the part already flown.
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "route-line");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML =
+    '<defs><linearGradient id="flown" x1="0" x2="1"><stop offset="0" stop-color="#7aa7ff"/>' +
+    '<stop offset="1" stop-color="#1f5eff"/></linearGradient></defs>' +
+    '<path class="base"/><path class="flown" stroke="url(#flown)"/>';
+  nav.prepend(svg);
+
   const plane = document.createElement("div");
   plane.className = "plane";
   plane.setAttribute("aria-hidden", "true");
@@ -87,48 +92,85 @@ async function renderHeader(activeKey) {
   flyPlane(nav, activeIndex);
 }
 
-// Puts the plane on the current stop. Coming from another page, it starts at
-// the stop of that page and swoops over.
+const SVG_NS = "http://www.w3.org/2000/svg";
+const HOP = 18; // how high the route arcs between two stops, in pixels
+
+// Length of the arc from a to b (a quadratic curve), measured in small steps.
+function arcLength(a, b) {
+  const control = [(a[0] + b[0]) / 2, a[1] - HOP];
+  let length = 0;
+  let last = a;
+  for (let step = 1; step <= 24; step += 1) {
+    const t = step / 24;
+    const point = [0, 1].map(
+      (axis) => (1 - t) ** 2 * a[axis] + 2 * (1 - t) * t * control[axis] + t ** 2 * b[axis],
+    );
+    length += Math.hypot(point[0] - last[0], point[1] - last[1]);
+    last = point;
+  }
+  return length;
+}
+
+// Puts the plane on the current stop. Coming from another page, it takes off
+// from the stop of that page and flies along the arcs to this one.
 function flyPlane(nav, activeIndex) {
   const plane = nav.querySelector(".plane");
-  const fill = nav.querySelector(".fill");
-  const track = nav.querySelector(".track");
+  const svg = nav.querySelector(".route-line");
+  const flown = svg.querySelector(".flown");
   const dots = [...nav.querySelectorAll(".dot")];
+  let distances = [];
 
-  const centre = (index) => {
-    const box = dots[index].getBoundingClientRect();
-    return box.left + box.width / 2 - nav.getBoundingClientRect().left;
+  const layout = () => {
+    const box = nav.getBoundingClientRect();
+    const points = dots.map((dot) => {
+      const rect = dot.getBoundingClientRect();
+      return [rect.left + rect.width / 2 - box.left, rect.top + rect.height / 2 - box.top];
+    });
+    let path = `M ${points[0][0]} ${points[0][1]}`;
+    distances = [0];
+    for (let index = 1; index < points.length; index += 1) {
+      const [a, b] = [points[index - 1], points[index]];
+      path += ` Q ${(a[0] + b[0]) / 2} ${a[1] - HOP} ${b[0]} ${b[1]}`;
+      distances.push(distances[index - 1] + arcLength(a, b));
+    }
+    svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+    svg.querySelectorAll("path").forEach((line) => line.setAttribute("d", path));
+    flown.style.strokeDasharray = `${distances.at(-1)} ${distances.at(-1)}`;
+    plane.style.offsetPath = `path("${path}")`;
   };
   const place = (index) => {
-    plane.style.left = `${centre(index)}px`;
-    fill.style.width = `${centre(index) - centre(0)}px`;
+    flown.style.strokeDashoffset = String(distances.at(-1) - distances[index]);
+    plane.style.offsetDistance = `${distances[index]}px`;
   };
-  const layout = () => {
-    track.style.left = fill.style.left = `${centre(0)}px`;
-    track.style.width = `${centre(dots.length - 1) - centre(0)}px`;
+  const still = (on) => {
+    plane.style.transition = flown.style.transition = on ? "none" : "";
   };
 
   layout();
   const from = Number(sessionStorage.getItem("trip-planner-stop"));
   sessionStorage.setItem("trip-planner-stop", String(activeIndex));
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (still || !Number.isInteger(from) || from === activeIndex || from >= dots.length) {
-    plane.style.transition = fill.style.transition = "none";
+  still(true);
+  if (reduced || !Number.isInteger(from) || from === activeIndex || from < 0 || from >= dots.length) {
     place(activeIndex);
   } else {
-    plane.style.transition = fill.style.transition = "none";
     place(from);
     plane.getBoundingClientRect(); // apply the start position before moving
-    plane.style.transition = fill.style.transition = "";
+    still(false);
     plane.classList.toggle("back", activeIndex < from);
     plane.classList.add("flying");
     place(activeIndex);
-    plane.addEventListener("animationend", () => plane.classList.remove("flying", "back"), { once: true });
+    plane.addEventListener(
+      "transitionend",
+      () => plane.classList.remove("flying", "back"),
+      { once: true },
+    );
   }
+  nav.classList.add("ready");
 
   window.addEventListener("resize", () => {
-    plane.style.transition = fill.style.transition = "none";
+    still(true);
     layout();
     place(activeIndex);
   });
