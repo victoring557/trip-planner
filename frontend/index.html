@@ -4,66 +4,79 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dashboard · Trip planner</title>
+    <link rel="icon" href="/app/assets/logo.svg" />
     <link rel="stylesheet" href="/app/styles.css" />
   </head>
-  <body>
+  <body data-module="dashboard">
     <header id="site-header"></header>
 
     <main>
-      <section class="banner">
+      <section class="hero">
         <div>
-          <p class="eyebrow">Dashboard</p>
-          <h1>Plan the trip. Split the bill.<br />Stay friends.</h1>
+          <p class="eyebrow">Trip planner · Team 5</p>
+          <h1>Plan the trip.<br />Split the bill.<br /><span class="grad">Stay friends.</span></h1>
           <p class="subtitle">
-            Pick a trip to see its summary. Each number below is read live from a different part of the app.
+            Follow the flight path at the top: six stops from the first idea to everyone being even.
           </p>
+          <div class="guide">
+            <img src="/app/assets/mascot.svg" alt="" />
+            <div class="bubble">
+              <p id="tip-text">Hi! Let's get your trip off the ground.</p>
+              <a class="btn" id="tip-link" href="/app/pages/trips/">Create a trip</a>
+            </div>
+          </div>
         </div>
-        <div class="trip-box">
-          <label for="trip-select">Trip</label>
-          <select id="trip-select" disabled>
-            <option>Loading…</option>
-          </select>
-          <p class="trip-dates" id="dashboard-subtitle"></p>
+
+        <div class="pass" aria-label="The trip picked">
+          <div class="top"><span>Boarding pass</span><span id="pass-days">—</span></div>
+          <div class="body">
+            <label class="visually-hidden" for="trip-select">Trip</label>
+            <select id="trip-select" disabled>
+              <option>Loading…</option>
+            </select>
+            <div class="route">
+              <div>
+                <div class="code">HOME</div>
+                <small id="pass-name">Your trip</small>
+              </div>
+              <div class="path"></div>
+              <div class="to">
+                <div class="code" id="pass-code">???</div>
+                <small id="pass-destination">Destination</small>
+              </div>
+            </div>
+            <div class="facts">
+              <div><span>Dates</span><strong id="dashboard-subtitle">Not set yet</strong></div>
+              <div><span>Travellers</span><strong id="pass-people">—</strong></div>
+              <div><span>Settled</span><strong id="pass-settled">—</strong></div>
+            </div>
+          </div>
+          <div class="stub"><span>Have a great trip!</span></div>
         </div>
       </section>
 
       <div class="section-head">
         <h2>At a glance</h2>
-        <p>For the trip picked above.</p>
+        <p>Each number is read live from a different part of the app.</p>
       </div>
       <section class="tiles" id="tiles" aria-label="Summary for the selected trip"></section>
 
-      <div class="dash-grid">
-        <section class="card">
-          <h2>How it works</h2>
-          <p class="hint">Six steps, in order. Each one builds on the one before.</p>
-          <ol class="steps">
-            <li><a href="/app/pages/trips/"><span class="n">1</span><span><strong>Trips</strong><span class="what">Create a trip with a destination and dates.</span></span></a></li>
-            <li><a href="/app/pages/travellers/"><span class="n">2</span><span><strong>Travellers</strong><span class="what">Add who is going and see the cost per person.</span></span></a></li>
-            <li><a href="/app/pages/bookings/"><span class="n">3</span><span><strong>Bookings</strong><span class="what">Track flights, hotels and activities.</span></span></a></li>
-            <li><a href="/app/pages/shared_costs/"><span class="n">4</span><span><strong>Shared costs</strong><span class="what">Log who paid for what and split it fairly.</span></span></a></li>
-            <li><a href="/app/pages/budget/"><span class="n">5</span><span><strong>Budget</strong><span class="what">Set a budget per category and see what is left.</span></span></a></li>
-            <li><a href="/app/pages/settle_up/"><span class="n">6</span><span><strong>Settle-up</strong><span class="what">See who owes whom and record payments.</span></span></a></li>
-          </ol>
-        </section>
-
-        <section class="card">
-          <h2>Upcoming trips</h2>
-          <p class="hint">Trips that haven't ended yet, soonest first.</p>
-          <table id="upcoming-table" hidden>
-            <thead>
-              <tr>
-                <th>Trip</th>
-                <th>Destination</th>
-                <th>Dates</th>
-                <th class="num">Days</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-          <p class="empty" id="upcoming-empty">Loading…</p>
-        </section>
-      </div>
+      <section class="card">
+        <h2>Upcoming trips</h2>
+        <p class="hint">Trips that haven't ended yet, soonest first.</p>
+        <table id="upcoming-table" hidden>
+          <thead>
+            <tr>
+              <th>Trip</th>
+              <th>Destination</th>
+              <th>Dates</th>
+              <th class="num">Days</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="upcoming-empty">Loading…</p>
+      </section>
     </main>
 
     <footer class="site-footer">

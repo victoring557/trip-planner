@@ -272,7 +272,7 @@ function expenseRow(expense) {
 }
 
 // One row per person and currency: paid, share, and a coloured balance.
-function balanceRow(balance) {
+function balanceRow(balance, most) {
   const row = document.createElement("tr");
 
   const who = document.createElement("td");
@@ -304,7 +304,14 @@ function balanceRow(balance) {
     pill.className = "pill even";
     pill.textContent = "all square";
   }
-  result.appendChild(pill);
+  // A bar that grows left (owes) or right (gets back), scaled to the largest balance.
+  const flow = document.createElement("span");
+  flow.className = `flow ${cents < 0n ? "owes" : "gets"}`;
+  flow.setAttribute("aria-hidden", "true");
+  const size = most > 0n ? Number(cents < 0n ? -cents : cents) / Number(most) : 0;
+  flow.style.setProperty("--size", size.toFixed(3));
+  flow.appendChild(document.createElement("span"));
+  result.append(flow, pill);
 
   row.append(who, paid, share, result);
   return row;
@@ -335,7 +342,12 @@ async function loadExpenses() {
       balancesEmpty.hidden = false;
       balancesEmpty.textContent = "Nobody has paid anything yet.";
     } else {
-      balancesTable.querySelector("tbody").replaceChildren(...balances.map(balanceRow));
+      const most = balances.reduce((max, row) => {
+        const cents = toCents(row.balance);
+        const abs = cents < 0n ? -cents : cents;
+        return abs > max ? abs : max;
+      }, 0n);
+      balancesTable.querySelector("tbody").replaceChildren(...balances.map((row) => balanceRow(row, most)));
       balancesTable.hidden = false;
       balancesEmpty.hidden = true;
     }

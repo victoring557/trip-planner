@@ -146,6 +146,48 @@ function defaultTrip(trips) {
   return trips.find((trip) => trip.end_date >= today) || trips[trips.length - 1];
 }
 
+// The boarding pass and the suitcase's tip, for one trip (or none yet).
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function showPass(trip, counts) {
+  if (!trip) {
+    setText("pass-name", "Your trip");
+    setText("pass-code", "???");
+    setText("pass-destination", "Destination");
+    setText("pass-days", "—");
+    setText("pass-people", "—");
+    setText("pass-settled", "—");
+    return;
+  }
+  const letters = trip.destination.replace(/[^\p{L}]/gu, "");
+  setText("pass-name", trip.name);
+  setText("pass-code", (letters.slice(0, 3) || "???").toUpperCase());
+  setText("pass-destination", trip.destination);
+  setText("pass-days", plural(trip.length_days, "day", "days"));
+  setText("pass-people", counts.travellers === null ? "—" : String(counts.travellers));
+  setText("pass-settled", counts.settle_up ? plural(counts.settle_up, "payment", "payments") : "Not yet");
+}
+
+// The next thing to do, in the order of the journey. A part whose API is
+// not available (null) is skipped.
+function showTip(counts) {
+  const steps = [
+    ["trips", "Hi! Let's get your first trip off the ground.", "Create a trip"],
+    ["travellers", "Who's coming along? Add the travellers.", "Add travellers"],
+    ["bookings", "Time to book: add the flights and the hotel.", "Add bookings"],
+    ["shared_costs", "Paid for something together? Log it and I'll split it.", "Add an expense"],
+    ["budget", "Set a budget, so we know how much is left.", "Set a budget"],
+  ];
+  const next = steps.find(([key]) => counts[key] === 0);
+  const [key, text, label] = next || ["settle_up", "All packed! See who owes whom and settle up.", "Settle up"];
+  setText("tip-text", text);
+  const link = document.getElementById("tip-link");
+  link.textContent = label;
+  link.href = `/app/pages/${key}/`;
+}
+
 async function loadDashboard() {
   renderHeader("dashboard");
 
@@ -175,7 +217,9 @@ async function loadDashboard() {
 
   if (trips.length === 0) {
     select.replaceChildren(new Option("No trips yet"));
-    subtitle.textContent = "Add a trip on the Trips page to see its summary here.";
+    subtitle.textContent = "Not set yet";
+    showPass(null);
+    showTip({ trips: 0 });
     setTile(tripTile, "—", "no trips yet");
     tiles.forEach((tile) => setTile(tile, "—", ""));
     return;
@@ -188,8 +232,15 @@ async function loadDashboard() {
 
   function showTrip(tripId) {
     const trip = trips.find((item) => item.id === tripId);
-    subtitle.textContent = `${trip.destination}, ${formatDate(trip.start_date)} – ${formatDate(trip.end_date)}`;
+    subtitle.textContent = `${formatDate(trip.start_date)} – ${formatDate(trip.end_date)}`;
     setTile(tripTile, plural(trip.length_days, "day", "days"), trip.name);
+    const counts = { trips: 1 };
+    TILES.forEach((config, index) => {
+      const rows = lists[index];
+      counts[config.key] = rows === null ? null : rows.filter((row) => row.trip_id === tripId).length;
+    });
+    showPass(trip, counts);
+    showTip(counts);
 
     TILES.forEach((config, index) => {
       const rows = lists[index];

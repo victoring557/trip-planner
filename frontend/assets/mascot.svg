@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 185">
+  <style>
+    .bob { animation: bob 3.2s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-5px); } }
+    .eye { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+    .arm { animation: wave 3s ease-in-out infinite; transform-origin: 138px 108px; }
+    @keyframes wave { 0%, 55%, 100% { transform: rotate(0); } 65% { transform: rotate(-24deg); } 75% { transform: rotate(4deg); } 85% { transform: rotate(-18deg); } }
+    @media (prefers-reduced-motion: reduce) { .bob, .eye, .arm { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9d6c"/>
+      <stop offset="1" stop-color="#f25d3f"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="82" cy="176" rx="48" ry="6" fill="#0f1330" opacity=".12"/>
+  <g class="bob">
+    <rect x="60" y="22" width="44" height="32" rx="12" fill="none" stroke="#3b2f6b" stroke-width="8"/>
+    <path class="arm" d="M136 110q20-4 22-28" fill="none" stroke="#f25d3f" stroke-width="10" stroke-linecap="round"/>
+    <rect x="26" y="46" width="112" height="118" rx="28" fill="url(#body)"/>
+    <rect x="36" y="58" width="10" height="38" rx="5" fill="#fff" opacity=".35"/>
+    <rect x="26" y="134" width="112" height="10" fill="#e5533a" opacity=".6"/>
+    <ellipse class="eye" cx="66" cy="94" rx="6.5" ry="8.5" fill="#1d1a3a"/>
+    <ellipse class="eye" cx="102" cy="94" rx="6.5" ry="8.5" fill="#1d1a3a"/>
+    <circle cx="68.5" cy="90.5" r="2.3" fill="#fff"/>
+    <circle cx="104.5" cy="90.5" r="2.3" fill="#fff"/>
+    <ellipse cx="54" cy="109" rx="7.5" ry="4.5" fill="#ff4f86" opacity=".4"/>
+    <ellipse cx="114" cy="109" rx="7.5" ry="4.5" fill="#ff4f86" opacity=".4"/>
+    <path d="M73 108q11 11 22 0" fill="none" stroke="#1d1a3a" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="116" cy="150" r="11" fill="#6d5cff"/>
+    <path d="M110.5 150h11m-3.5-3.5 3.5 3.5-3.5 3.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="50" cy="168" r="7" fill="#3b2f6b"/>
+    <circle cx="114" cy="168" r="7" fill="#3b2f6b"/>
+  </g>
+</svg>

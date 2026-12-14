@@ -26,11 +26,13 @@ async function pageExists(url) {
   }
 }
 
+// The header: the logo, then the journey bar. The dashboard and the six parts
+// are stops on a dotted flight path; a plane sits at the page you are on and
+// flies over from the page you came from.
 async function renderHeader(activeKey) {
   const header = document.getElementById("site-header");
   if (!header) return;
   header.className = "site-header";
-  renderPager(activeKey);
 
   const inner = document.createElement("div");
   inner.className = "inner";
@@ -42,69 +44,94 @@ async function renderHeader(activeKey) {
   inner.appendChild(brand);
 
   const nav = document.createElement("nav");
-  nav.className = "site-nav";
-
-  const dashboard = document.createElement("a");
-  dashboard.href = APP_ROOT;
-  dashboard.textContent = "Dashboard";
-  if (activeKey === "dashboard") dashboard.classList.add("active");
-  nav.appendChild(dashboard);
+  nav.className = "site-nav journey";
+  nav.setAttribute("aria-label", "Trip steps");
+  const track = document.createElement("div");
+  track.className = "track";
+  const fill = document.createElement("div");
+  fill.className = "fill";
+  nav.append(track, fill);
 
   const checks = MODULES.map((module) =>
     pageExists(`${APP_ROOT}pages/${module.key}/index.html`),
   );
   const exists = await Promise.all(checks);
 
-  MODULES.forEach((module, index) => {
-    let item;
-    if (exists[index]) {
-      item = document.createElement("a");
-      item.href = `${APP_ROOT}pages/${module.key}/`;
-      if (activeKey === module.key) item.classList.add("active");
+  const stops = [{ key: "dashboard", label: "Dashboard" }, ...MODULES];
+  const activeIndex = Math.max(0, stops.findIndex((stop) => stop.key === activeKey));
+  stops.forEach((stop, index) => {
+    const ready = index === 0 || exists[index - 1];
+    const item = document.createElement(ready ? "a" : "span");
+    if (ready) {
+      item.href = index === 0 ? APP_ROOT : `${APP_ROOT}pages/${stop.key}/`;
+      if (index === activeIndex) item.classList.add("active");
+      if (index < activeIndex) item.classList.add("done");
     } else {
-      item = document.createElement("span");
       item.className = "soon";
       item.title = "This page is not ready yet";
     }
-    item.textContent = module.label;
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    item.append(dot, stop.label);
     nav.appendChild(item);
   });
 
+  const plane = document.createElement("div");
+  plane.className = "plane";
+  plane.setAttribute("aria-hidden", "true");
+  plane.appendChild(document.createElement("span"));
+  nav.appendChild(plane);
+
   inner.appendChild(nav);
   header.replaceChildren(inner);
+  flyPlane(nav, activeIndex);
 }
 
-function pageUrl(key) {
-  return key === "dashboard" ? APP_ROOT : `${APP_ROOT}pages/${key}/`;
-}
+// Puts the plane on the current stop. Coming from another page, it starts at
+// the stop of that page and swoops over.
+function flyPlane(nav, activeIndex) {
+  const plane = nav.querySelector(".plane");
+  const fill = nav.querySelector(".fill");
+  const track = nav.querySelector(".track");
+  const dots = [...nav.querySelectorAll(".dot")];
 
-// Previous and next step at the bottom of each part's page.
-function renderPager(activeKey) {
-  const index = MODULES.findIndex((module) => module.key === activeKey);
-  const main = document.querySelector("main");
-  if (index < 0 || !main) return;
-  const home = { key: "dashboard", label: "Dashboard" };
-  const prev = MODULES[index - 1] || home;
-  const next = MODULES[index + 1] || home;
-
-  const link = (module, className, small, arrowed) => {
-    const a = document.createElement("a");
-    a.className = className;
-    a.href = pageUrl(module.key);
-    const label = document.createElement("small");
-    label.textContent = small;
-    a.append(label, arrowed(module.label));
-    return a;
+  const centre = (index) => {
+    const box = dots[index].getBoundingClientRect();
+    return box.left + box.width / 2 - nav.getBoundingClientRect().left;
+  };
+  const place = (index) => {
+    plane.style.left = `${centre(index)}px`;
+    fill.style.width = `${centre(index) - centre(0)}px`;
+  };
+  const layout = () => {
+    track.style.left = fill.style.left = `${centre(0)}px`;
+    track.style.width = `${centre(dots.length - 1) - centre(0)}px`;
   };
 
-  const pager = document.createElement("nav");
-  pager.className = "pager";
-  pager.setAttribute("aria-label", "Steps");
-  pager.append(
-    link(prev, "prev", "Previous", (label) => `← ${label}`),
-    link(next, "next", next === home ? "Done" : `Next: step ${index + 2}`, (label) => `${label} →`),
-  );
-  main.appendChild(pager);
+  layout();
+  const from = Number(sessionStorage.getItem("trip-planner-stop"));
+  sessionStorage.setItem("trip-planner-stop", String(activeIndex));
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (still || !Number.isInteger(from) || from === activeIndex || from >= dots.length) {
+    plane.style.transition = fill.style.transition = "none";
+    place(activeIndex);
+  } else {
+    plane.style.transition = fill.style.transition = "none";
+    place(from);
+    plane.getBoundingClientRect(); // apply the start position before moving
+    plane.style.transition = fill.style.transition = "";
+    plane.classList.toggle("back", activeIndex < from);
+    plane.classList.add("flying");
+    place(activeIndex);
+    plane.addEventListener("animationend", () => plane.classList.remove("flying", "back"), { once: true });
+  }
+
+  window.addEventListener("resize", () => {
+    plane.style.transition = fill.style.transition = "none";
+    layout();
+    place(activeIndex);
+  });
 }
 
 // The API's address, from config.js. Empty = same address as the pages.
