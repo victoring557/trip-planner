@@ -46,7 +46,11 @@ function startEditing(booking) {
 
 function stopEditing() {
   editingId = null;
+  // Keep the chosen trip: form.reset() would jump back to the first one, and the
+  // next item would be added to the wrong trip.
+  const tripId = tripSelect.value;
   form.reset();
+  tripSelect.value = tripId;
   formTitle.textContent = "New booking";
   submitButton.textContent = "Add booking";
   cancelButton.hidden = true;
