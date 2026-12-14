@@ -7,12 +7,12 @@
 // The menu link turns on by itself once that file exists.
 
 const MODULES = [
-  { key: "trips", label: "Trips" },
-  { key: "travellers", label: "Travellers" },
-  { key: "bookings", label: "Bookings" },
-  { key: "shared_costs", label: "Shared costs" },
-  { key: "budget", label: "Budget" },
-  { key: "settle_up", label: "Settle-up" },
+  { key: "trips", label: "Trips", what: "Create a trip with a destination and dates." },
+  { key: "travellers", label: "Travellers", what: "Add who is going and see the cost per person." },
+  { key: "bookings", label: "Bookings", what: "Track flights, hotels and activities." },
+  { key: "shared_costs", label: "Shared costs", what: "Log who paid for what and split it fairly." },
+  { key: "budget", label: "Budget", what: "Set a budget per category and see what is left." },
+  { key: "settle_up", label: "Settle-up", what: "See who owes whom and record payments." },
 ];
 
 const APP_ROOT = "/app/";
@@ -30,6 +30,9 @@ async function renderHeader(activeKey) {
   const header = document.getElementById("site-header");
   if (!header) return;
   header.className = "site-header";
+  document.body.dataset.module ||= activeKey;
+  renderPager(activeKey);
+  renderFooter();
 
   const inner = document.createElement("div");
   inner.className = "inner";
@@ -46,6 +49,7 @@ async function renderHeader(activeKey) {
   const dashboard = document.createElement("a");
   dashboard.href = APP_ROOT;
   dashboard.textContent = "Dashboard";
+  dashboard.dataset.module = "dashboard";
   if (activeKey === "dashboard") dashboard.classList.add("active");
   nav.appendChild(dashboard);
 
@@ -66,11 +70,73 @@ async function renderHeader(activeKey) {
       item.title = "This page is not ready yet";
     }
     item.textContent = module.label;
+    item.dataset.module = module.key;
     nav.appendChild(item);
   });
 
   inner.appendChild(nav);
   header.replaceChildren(inner);
+}
+
+function pageUrl(key) {
+  return key === "dashboard" ? APP_ROOT : `${APP_ROOT}pages/${key}/`;
+}
+
+// Previous and next step at the bottom of each part's page.
+function renderPager(activeKey) {
+  const index = MODULES.findIndex((module) => module.key === activeKey);
+  const main = document.querySelector("main");
+  if (index < 0 || !main) return;
+  const home = { key: "dashboard", label: "Dashboard", what: "The whole trip in one view." };
+  const prev = MODULES[index - 1];
+  const next = MODULES[index + 1];
+
+  const link = (module, className, small) => {
+    const a = document.createElement("a");
+    a.className = className;
+    a.href = pageUrl(module.key);
+    a.dataset.module = module.key;
+    const text = document.createElement("span");
+    const parts = [["small", small], ["strong", module.label], ["span", module.what]];
+    for (const [tag, value] of parts) {
+      const element = document.createElement(tag);
+      element.textContent = value;
+      if (tag === "span") element.className = "what";
+      text.appendChild(element);
+    }
+    a.appendChild(text);
+    return a;
+  };
+
+  const pager = document.createElement("nav");
+  pager.className = "pager";
+  pager.setAttribute("aria-label", "Steps");
+  pager.append(
+    prev ? link(prev, "prev", `Back · step ${index}`) : link(home, "prev", "Back to"),
+    next ? link(next, "next", `Next · step ${index + 2}`) : link(home, "next", "All done · back to"),
+  );
+  main.appendChild(pager);
+}
+
+const TEAM = ["Paul George", "Carlos Parra", "Jorge Plaza", "Victor Boros", "Diana Rubaga"];
+
+function renderFooter() {
+  const footer = document.querySelector(".site-footer");
+  if (!footer) return;
+  const linkList = (modules) =>
+    modules.map((module) => `<li><a href="${pageUrl(module.key)}">${module.label}</a></li>`).join("");
+  // Only fixed text from this file goes into the markup.
+  footer.innerHTML = `
+    <div class="inner cols">
+      <div>
+        <a class="brand" href="${APP_ROOT}">Trip planner</a>
+        <p>Plan the trip. Split the bill. Stay friends. One place for your group's dates, people, bookings and money.</p>
+      </div>
+      <div><h3>Plan</h3><ul>${linkList(MODULES.slice(0, 3))}</ul></div>
+      <div><h3>Money</h3><ul>${linkList(MODULES.slice(3))}</ul></div>
+      <div><h3>Team 5</h3><ul>${TEAM.map((name) => `<li>${name}</li>`).join("")}</ul></div>
+    </div>
+    <div class="bottom"><div><span>Trip planner · Team 5</span><span class="live">Live on Azure</span></div></div>`;
 }
 
 // The API's address, from config.js. Empty = same address as the pages.

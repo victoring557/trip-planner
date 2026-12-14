@@ -6,70 +6,114 @@
     <title>Dashboard · Trip planner</title>
     <link rel="stylesheet" href="/app/styles.css" />
   </head>
-  <body>
+  <body data-module="dashboard">
     <header id="site-header"></header>
 
-    <main>
-      <div class="page-head hero">
+    <section class="landing-hero">
+      <div class="inner">
         <div>
-          <p class="eyebrow">Trip overview</p>
-          <h1>Dashboard</h1>
-          <p class="subtitle" id="dashboard-subtitle">Everything about your trips in one place.</p>
+          <p class="eyebrow">Group trips, sorted</p>
+          <h1>Plan the trip.<br />Split the bill.<br /><span class="grad">Stay friends.</span></h1>
+          <p class="lead">
+            One place for your group's dates, travellers, bookings, shared costs, budget and who owes whom,
+            worked out to the cent.
+          </p>
+          <div class="cta">
+            <a class="btn big light" href="/app/pages/trips/">Plan a trip</a>
+            <a class="btn big ghost" href="#how">How it works</a>
+          </div>
         </div>
-        <label class="trip-picker">
-          Trip
+
+        <div class="trip-card">
+          <div class="head">
+            <label class="title" for="trip-select">Your trip at a glance</label>
+            <span class="live">Live data</span>
+          </div>
           <select id="trip-select" disabled>
             <option>Loading…</option>
           </select>
-        </label>
+          <p id="dashboard-subtitle">Everything about your trips in one place.</p>
+          <section class="tiles" id="tiles" aria-label="Summary for the selected trip"></section>
+        </div>
       </div>
+    </section>
 
-      <div class="section-head">
-        <h2>At a glance</h2>
-        <p>Each number is read live from a different part of the app. Pick another trip above to switch.</p>
-      </div>
-      <section class="tiles" id="tiles" aria-label="Summary for the selected trip"></section>
+    <main>
+      <section class="section" id="how">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2>Six steps from an idea to everyone even</h2>
+          <p>Each step builds on the one before. Every number on the trip card above is read live from these parts.</p>
+        </div>
+        <nav class="modules" aria-label="Parts of the app">
+          <a class="module" data-module="trips" href="/app/pages/trips/">
+            <span class="step">01</span>
+            <strong>Trips</strong>
+            <span class="what">Create a trip with a destination and dates. The app counts the days.</span>
+            <span class="go">Open Trips</span>
+          </a>
+          <a class="module" data-module="travellers" href="/app/pages/travellers/">
+            <span class="step">02</span>
+            <strong>Travellers</strong>
+            <span class="what">Add who is going and see what the bookings cost per person.</span>
+            <span class="go">Open Travellers</span>
+          </a>
+          <a class="module" data-module="bookings" href="/app/pages/bookings/">
+            <span class="step">03</span>
+            <strong>Bookings</strong>
+            <span class="what">Track flights, hotels and activities, with the total booked per trip.</span>
+            <span class="go">Open Bookings</span>
+          </a>
+          <a class="module" data-module="shared_costs" href="/app/pages/shared_costs/">
+            <span class="step">04</span>
+            <strong>Shared costs</strong>
+            <span class="what">Log who paid for what, and split it between everyone or only some people.</span>
+            <span class="go">Open Shared costs</span>
+          </a>
+          <a class="module" data-module="budget" href="/app/pages/budget/">
+            <span class="step">05</span>
+            <strong>Budget</strong>
+            <span class="what">Set a budget per category and see how much is left as you spend.</span>
+            <span class="go">Open Budget</span>
+          </a>
+          <a class="module" data-module="settle_up" href="/app/pages/settle_up/">
+            <span class="step">06</span>
+            <strong>Settle-up</strong>
+            <span class="what">See who owes whom, in the currency you choose, and record payments.</span>
+            <span class="go">Open Settle-up</span>
+          </a>
+        </nav>
+      </section>
 
-      <div class="section-head">
-        <h2>How it works</h2>
-        <p>Follow the steps in order: each one builds on the one before.</p>
-      </div>
-      <nav class="modules" aria-label="Parts of the app">
-        <a class="module" href="/app/pages/trips/">
-          <span class="step">Step 1</span>
-          <strong>Trips</strong>
-          <span class="what">Create a trip with a destination and dates.</span>
-        </a>
-        <a class="module" href="/app/pages/travellers/">
-          <span class="step">Step 2</span>
-          <strong>Travellers</strong>
-          <span class="what">Add who is going and see the cost per person.</span>
-        </a>
-        <a class="module" href="/app/pages/bookings/">
-          <span class="step">Step 3</span>
-          <strong>Bookings</strong>
-          <span class="what">Track flights, hotels and activities.</span>
-        </a>
-        <a class="module" href="/app/pages/shared_costs/">
-          <span class="step">Step 4</span>
-          <strong>Shared costs</strong>
-          <span class="what">Log who paid for what and split it fairly.</span>
-        </a>
-        <a class="module" href="/app/pages/budget/">
-          <span class="step">Step 5</span>
-          <strong>Budget</strong>
-          <span class="what">Set a budget per category and see what is left.</span>
-        </a>
-        <a class="module" href="/app/pages/settle_up/">
-          <span class="step">Step 6</span>
-          <strong>Settle-up</strong>
-          <span class="what">See who owes whom and record payments.</span>
-        </a>
-      </nav>
+      <section class="section">
+        <div class="section-head">
+          <p class="eyebrow">Why it adds up</p>
+          <h2>Built so the money is always right</h2>
+        </div>
+        <div class="features">
+          <div class="feature">
+            <h3>Exact to the cent</h3>
+            <p>Money is stored as decimals, never floating point, and every split adds up to the exact amount.</p>
+          </div>
+          <div class="feature">
+            <h3>Five currencies</h3>
+            <p>See debts in EUR, USD, GBP, CHF or JPY. Settle-up converts with fixed rates per euro.</p>
+          </div>
+          <div class="feature">
+            <h3>Live in the cloud</h3>
+            <p>Six parts, one API and one database, running on Azure Container Apps and Azure SQL.</p>
+          </div>
+        </div>
+      </section>
 
-      <section class="card">
-        <h2>Upcoming trips</h2>
-        <p class="hint">Trips that haven't ended yet, soonest first.</p>
+      <section class="card upcoming">
+        <div class="card-head">
+          <div>
+            <h2>Upcoming trips</h2>
+            <p class="hint">Trips that haven't ended yet, soonest first.</p>
+          </div>
+          <a href="/app/pages/trips/">All trips →</a>
+        </div>
         <table id="upcoming-table" hidden>
           <thead>
             <tr>
@@ -82,6 +126,14 @@
           <tbody></tbody>
         </table>
         <p class="empty" id="upcoming-empty">Loading…</p>
+      </section>
+
+      <section class="cta-band">
+        <div>
+          <h2>Ready for the next trip?</h2>
+          <p>Start with the dates and destination. Everything else follows.</p>
+        </div>
+        <a class="btn big light" href="/app/pages/trips/">Create a trip</a>
       </section>
     </main>
 
