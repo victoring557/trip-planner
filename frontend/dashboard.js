@@ -87,7 +87,7 @@ function moneyTotals(rows, field) {
 function makeTile(label) {
   const tile = document.createElement("div");
   tile.className = "tile";
-  tile.innerHTML = '<div class="label"></div><div class="value">…</div><div class="note"></div>';
+  tile.innerHTML = '<div class="label"></div><div class="value"></div><div class="note"></div>';
   tile.querySelector(".label").textContent = label;
   return tile;
 }

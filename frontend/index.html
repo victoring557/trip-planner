@@ -12,6 +12,7 @@
     <main>
       <div class="page-head hero">
         <div>
+          <p class="eyebrow">Trip overview</p>
           <h1>Dashboard</h1>
           <p class="subtitle" id="dashboard-subtitle">Everything about your trips in one place.</p>
         </div>
@@ -23,10 +24,52 @@
         </label>
       </div>
 
+      <div class="section-head">
+        <h2>At a glance</h2>
+        <p>Each number is read live from a different part of the app. Pick another trip above to switch.</p>
+      </div>
       <section class="tiles" id="tiles" aria-label="Summary for the selected trip"></section>
+
+      <div class="section-head">
+        <h2>How it works</h2>
+        <p>Follow the steps in order: each one builds on the one before.</p>
+      </div>
+      <nav class="modules" aria-label="Parts of the app">
+        <a class="module" href="/app/pages/trips/">
+          <span class="step">Step 1</span>
+          <strong>Trips</strong>
+          <span class="what">Create a trip with a destination and dates.</span>
+        </a>
+        <a class="module" href="/app/pages/travellers/">
+          <span class="step">Step 2</span>
+          <strong>Travellers</strong>
+          <span class="what">Add who is going and see the cost per person.</span>
+        </a>
+        <a class="module" href="/app/pages/bookings/">
+          <span class="step">Step 3</span>
+          <strong>Bookings</strong>
+          <span class="what">Track flights, hotels and activities.</span>
+        </a>
+        <a class="module" href="/app/pages/shared_costs/">
+          <span class="step">Step 4</span>
+          <strong>Shared costs</strong>
+          <span class="what">Log who paid for what and split it fairly.</span>
+        </a>
+        <a class="module" href="/app/pages/budget/">
+          <span class="step">Step 5</span>
+          <strong>Budget</strong>
+          <span class="what">Set a budget per category and see what is left.</span>
+        </a>
+        <a class="module" href="/app/pages/settle_up/">
+          <span class="step">Step 6</span>
+          <strong>Settle-up</strong>
+          <span class="what">See who owes whom and record payments.</span>
+        </a>
+      </nav>
 
       <section class="card">
         <h2>Upcoming trips</h2>
+        <p class="hint">Trips that haven't ended yet, soonest first.</p>
         <table id="upcoming-table" hidden>
           <thead>
             <tr>
@@ -41,6 +84,13 @@
         <p class="empty" id="upcoming-empty">Loading…</p>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="inner">
+        <span>Trip planner · Team 5</span>
+        <span>Plan the trip. Split the bill. Stay friends.</span>
+      </div>
+    </footer>
 
     <script src="/app/config.js"></script>
     <script src="/app/app.js"></script>

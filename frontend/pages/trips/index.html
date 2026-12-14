@@ -5,58 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Trips · Trip planner</title>
     <link rel="stylesheet" href="/app/styles.css" />
-    <style>
-      /* Trips page only. */
-      .form-actions {
-        display: flex;
-        gap: 0.5rem;
-      }
-      button.secondary {
-        background: transparent;
-        color: var(--text);
-        border: 1px solid var(--line);
-      }
-      button.secondary:hover {
-        background: var(--bg);
-      }
-      button.danger {
-        background: transparent;
-        color: var(--error);
-        border: 1px solid var(--line);
-      }
-      button.danger:hover {
-        background: #fdecea;
-      }
-      td.actions {
-        text-align: right;
-        white-space: nowrap;
-      }
-      td.actions button {
-        padding: 0.3rem 0.65rem;
-        font-size: 0.85rem;
-        margin-left: 0.35rem;
-      }
-      tr.editing td {
-        background: #eef4ff;
-      }
-      .visually-hidden {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-      }
-    </style>
   </head>
   <body>
     <header id="site-header"></header>
 
     <main>
-      <h1>Trips</h1>
-      <p class="subtitle">Create, edit and delete trips, and see how many days each one lasts.</p>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Step 1 of 6 · Plan</p>
+          <h1>Trips</h1>
+          <p class="subtitle">Create, edit and delete trips, and see how many days each one lasts.</p>
+        </div>
+      </div>
+      <div class="info">
+        <p><strong>Every trip starts here.</strong> A trip has a name, a destination and dates, and the app counts the days for you. Travellers, bookings, shared costs, budgets and payments all belong to a trip, so add the trip first.</p>
+      </div>
 
       <section class="card">
         <h2 id="form-title">New trip</h2>
+        <p class="hint">Fill in the four fields and click Add trip. To change a trip, click Edit in the list below.</p>
         <form class="grid" id="trip-form">
           <label>
             Name
@@ -84,6 +51,7 @@
 
       <section class="card">
         <h2>All trips</h2>
+        <p class="hint">Sorted by start date. The number of days counts both the first and the last day.</p>
         <table id="trips-table" hidden>
           <thead>
             <tr>
@@ -100,6 +68,13 @@
         <p class="empty" id="trips-empty">Loading…</p>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="inner">
+        <span>Trip planner · Team 5</span>
+        <span>Plan the trip. Split the bill. Stay friends.</span>
+      </div>
+    </footer>
 
     <script src="/app/config.js"></script>
     <script src="/app/app.js"></script>

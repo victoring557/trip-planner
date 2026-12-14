@@ -7,23 +7,8 @@
     <link rel="stylesheet" href="/app/styles.css" />
     <style>
       /* Budget page only. */
-      select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-      .trip-box { min-width: 280px; padding: 0.75rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
-      .trip-box label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
-      .trip-select-wrap { position: relative; }
-      .trip-select-wrap::after { content: ""; position: absolute; right: 0.85rem; top: 50%; width: 0.45rem; height: 0.45rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-      .trip-box select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0.55rem 2.2rem 0.55rem 0.7rem; font-size: 1.05rem; font-weight: 600; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
-      .trip-box select:hover { border-color: #c9ced6; }
-      .trip-box select:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
-      .trip-box select:disabled { cursor: default; color: var(--muted); }
-      .trip-dates { margin: 0.45rem 0 0; font-size: 0.85rem; color: var(--muted); }
-      .trip-dates:empty { display: none; }
       .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
       @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
-      .stack { display: flex; flex-direction: column; gap: 0.85rem; }
-      .row { display: grid; grid-template-columns: 2fr 1fr; gap: 0.85rem; }
-      .form-actions { display: flex; gap: 0.5rem; }
-      .hint { color: var(--muted); font-size: 0.85rem; margin: -0.4rem 0 0.75rem; }
 
       .left-table td { vertical-align: middle; }
       .left-table td.num { white-space: nowrap; }
@@ -36,10 +21,6 @@
       .pill.over { background: #fdecea; color: var(--error); }
       .pill.even { background: var(--bg); color: var(--muted); }
       .note-small { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
-      td.actions { text-align: right; white-space: nowrap; }
-      td.actions button { padding: 0.3rem 0.65rem; font-size: 0.85rem; margin-left: 0.35rem; }
-      tr.editing td { background: #eef4ff; }
-      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     </style>
   </head>
   <body>
@@ -47,6 +28,7 @@
     <main>
       <div class="page-head">
         <div>
+          <p class="eyebrow">Step 5 of 6 · Money</p>
           <h1>Budget</h1>
           <p class="subtitle">Set a budget for each category of the trip and see how much is left of it.</p>
         </div>
@@ -61,21 +43,24 @@
         </div>
       </div>
       <p class="message" id="trip-message" role="status" hidden></p>
+      <div class="info">
+        <p><strong>How much is left to spend.</strong> Set a budget per category. The app adds up what the trip has spent in that category, from bookings of that kind and from shared costs, and shows what is left or how much you are over.</p>
+      </div>
 
       <div class="tiles">
         <div class="tile">
           <div class="label">Budgeted</div>
-          <div class="value" id="tile-budget">…</div>
+          <div class="value" id="tile-budget"></div>
           <div class="note">all categories added up</div>
         </div>
         <div class="tile">
           <div class="label">Spent so far</div>
-          <div class="value" id="tile-spent">…</div>
+          <div class="value" id="tile-spent"></div>
           <div class="note">bookings and shared costs</div>
         </div>
         <div class="tile">
           <div class="label">Left</div>
-          <div class="value" id="tile-left">…</div>
+          <div class="value" id="tile-left"></div>
           <div class="note">budget minus spent</div>
         </div>
       </div>
@@ -139,6 +124,7 @@
 
         <section class="card">
           <h2>All budgets</h2>
+          <p class="hint">The budget of each category on this trip.</p>
           <table id="budgets-table" hidden>
             <thead>
               <tr>
@@ -153,6 +139,14 @@
         </section>
       </div>
     </main>
+
+    <footer class="site-footer">
+      <div class="inner">
+        <span>Trip planner · Team 5</span>
+        <span>Plan the trip. Split the bill. Stay friends.</span>
+      </div>
+    </footer>
+
     <script src="/app/config.js"></script>
     <script src="/app/app.js"></script>
     <script src="/app/pages/budget/budget.js"></script>
