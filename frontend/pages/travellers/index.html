@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Travellers · Trip planner</title>
+    <meta name="theme-color" content="#16123f" />
+    <link rel="icon" href="/app/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/app/assets/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/app/styles.css" />
     <style>
       /* Travellers page only. */
@@ -25,7 +28,7 @@
         border: 1px solid var(--line);
       }
       button.danger:hover {
-        background: #fdecea;
+        background: var(--error-soft);
       }
       td.actions {
         text-align: right;
@@ -37,7 +40,7 @@
         margin-left: 0.35rem;
       }
       tr.editing td {
-        background: #eef4ff;
+        background: var(--accent-soft);
       }
       .visually-hidden {
         position: absolute;
@@ -50,7 +53,7 @@
         margin-top: 1rem;
         padding: 0.75rem;
         background: var(--bg);
-        border-radius: 6px;
+        border-radius: var(--radius-sm);
       }
       .totals .label {
         font-size: 0.85rem;
@@ -63,7 +66,7 @@
       }
     </style>
   </head>
-  <body>
+  <body data-page="travellers">
     <header id="site-header"></header>
 
     <main>

@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Settle-up · Trip planner</title>
+    <meta name="theme-color" content="#16123f" />
+    <link rel="icon" href="/app/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/app/assets/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/app/styles.css" />
     <style>
       /* Settle-up page only. */
@@ -11,8 +14,8 @@
         font: inherit;
         padding: 0.5rem 0.6rem;
         border: 1px solid var(--line);
-        border-radius: 6px;
-        background: #fff;
+        border-radius: var(--radius-sm);
+        background: var(--field);
       }
       .trip-box {
         min-width: 280px;
@@ -20,7 +23,7 @@
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+        box-shadow: var(--shadow);
       }
       .trip-box label {
         font-size: 0.75rem;
@@ -67,7 +70,7 @@
         }
       }
       tr.editing td {
-        background: #eef4ff;
+        background: var(--accent-soft);
       }
       .visually-hidden {
         position: absolute;
@@ -81,7 +84,7 @@
       }
     </style>
   </head>
-  <body>
+  <body data-page="settle_up">
     <header id="site-header"></header>
     <main>
       <div class="page-head">

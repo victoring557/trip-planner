@@ -4,17 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Shared costs · Trip planner</title>
+    <meta name="theme-color" content="#16123f" />
+    <link rel="icon" href="/app/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/app/assets/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/app/styles.css" />
     <style>
       /* Shared costs page only. */
-      select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-      .trip-box { min-width: 280px; padding: 0.75rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
+      select { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--field); }
+      .trip-box { min-width: 280px; padding: 0.75rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
       .trip-box label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
       .trip-select-wrap { position: relative; }
       .trip-select-wrap::after { content: ""; position: absolute; right: 0.85rem; top: 50%; width: 0.45rem; height: 0.45rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-      .trip-box select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0.55rem 2.2rem 0.55rem 0.7rem; font-size: 1.05rem; font-weight: 600; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
-      .trip-box select:hover { border-color: #c9ced6; }
-      .trip-box select:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: #fff; }
+      .trip-box select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0.55rem 2.2rem 0.55rem 0.7rem; font-size: 1.05rem; font-weight: 600; color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; }
+      .trip-box select:hover { border-color: var(--line-strong); }
+      .trip-box select:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--field); }
       .trip-box select:disabled { cursor: default; color: var(--muted); }
       .trip-dates { margin: 0.45rem 0 0; font-size: 0.85rem; color: var(--muted); }
       .trip-dates:empty { display: none; }
@@ -27,12 +30,12 @@
 
       .people { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
       .person { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem 0.3rem 0.3rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 0.92rem; }
-      .avatar { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-size: 0.8rem; font-weight: 600; }
+      .avatar { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: inline-grid; place-items: center; background: var(--gradient-brand); color: #fff; font-size: 0.8rem; font-weight: 700; }
       .manage-link[hidden] { display: none; }
       .manage-link { display: inline-block; font-size: 0.92rem; color: var(--accent); text-decoration: none; font-weight: 500; }
       .manage-link:hover { text-decoration: underline; }
 
-      .split { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem 0.75rem; margin: 0; }
+      .split { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem 0.75rem; margin: 0; }
       .split legend { font-size: 0.9rem; font-weight: 500; padding: 0 0.3rem; }
       label.choice { flex-direction: row; align-items: center; gap: 0.5rem; font-weight: 400; padding: 0.2rem 0; cursor: pointer; }
       label.choice input { margin: 0; }
@@ -42,18 +45,18 @@
       .balances td { vertical-align: middle; }
       .balances .who { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
       .pill { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
-      .pill.gets { background: #e6f4ea; color: var(--ok); }
-      .pill.owes { background: #fdecea; color: var(--error); }
+      .pill.gets { background: var(--ok-soft); color: var(--ok); }
+      .pill.owes { background: var(--error-soft); color: var(--error); }
       .pill.even { background: var(--bg); color: var(--muted); }
       .muted { color: var(--muted); }
 
       td.actions { text-align: right; white-space: nowrap; }
       td.actions button { padding: 0.3rem 0.65rem; font-size: 0.85rem; margin-left: 0.35rem; }
-      tr.editing td { background: #eef4ff; }
+      tr.editing td { background: var(--accent-soft); }
       .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     </style>
   </head>
-  <body>
+  <body data-page="shared_costs">
     <header id="site-header"></header>
     <main>
       <div class="page-head">
