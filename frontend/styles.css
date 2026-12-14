@@ -353,6 +353,10 @@ h2 {
   text-transform: capitalize;
 }
 
+.left-table .category .note-small {
+  text-transform: none;
+}
+
 /* Tiles: the key numbers of a page */
 
 .tiles {
