@@ -639,8 +639,11 @@ select:disabled {
   color: var(--muted);
 }
 
+label > input[type="radio"],
+label > input[type="checkbox"],
 input[type="radio"],
 input[type="checkbox"] {
+  width: auto;
   height: auto;
   padding: 0;
   accent-color: var(--accent);
