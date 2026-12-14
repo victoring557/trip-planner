@@ -18,8 +18,8 @@ http://127.0.0.1:8000/app/ (http://127.0.0.1:8000/ redirects there).
 | `index.html`, `dashboard.js` | The dashboard: pick a trip and see every module's numbers for it (from `GET /api/<module>/`, filtered by `trip_id`), plus the upcoming trips |
 | `config.js` | Where the API is: `window.API_BASE` (empty = same address as the pages) |
 | `app.js` | Shared shell: the header and menu, the `api()` helper, date formatting |
-| `styles.css` | Shared styles and design system "Dusk" (colours, cards, tiles, tables, forms, buttons, icons) |
-| `assets/` | Hero illustration, favicon and the self-hosted font (Plus Jakarta Sans, SIL OFL) |
+| `styles.css` | Shared styles (cards, tiles, tables, forms, buttons, the dashboard hero) |
+| `assets/` | The dashboard hero illustration and the font (Plus Jakarta Sans, SIL Open Font Licence) |
 | `pages/trips/` | The Trips page (Carlos) |
 
 ## Where the pages find the API (`API_BASE`)
@@ -60,16 +60,3 @@ The menu link for your module turns on by itself once `pages/<module>/index.html
 and your dashboard tile fills in as soon as `GET /api/<module>/` returns a list whose rows have a
 `trip_id`. Money fields are added up per currency, exactly.
 Dates are sent and received as ISO `YYYY-MM-DD`. Send money as a string such as `"19.95"`, never as a number.
-
-## Design system ("Dusk")
-
-Only `styles.css` and the `assets/` folder decide how the pages look. Nothing in the JavaScript depends on it.
-
-- **Colours** are CSS variables at the top of `styles.css` (`--accent`, `--coral`, `--ok`, `--error`,
-  their `-soft` tints, `--line`, `--muted`). Use them in a page's own `<style>`, never a hex value.
-- **One colour and icon per module.** Each page's `<body data-page="<module>">` picks its colour
-  (`--module`, `--module-soft`) and the icon shown next to its title. The nav icons and the
-  dashboard tile icons are set at the end of `styles.css` (Lucide icons, ISC licence, inlined as SVG).
-- **Dashboard hero:** `.page-head.hero` shows `assets/hero.webp` with the tiles floating over its edge.
-- **Messages:** `.message.ok` and `.message.error` become a green or red banner with an icon as soon as they have text.
-- Works on phones (the menu scrolls sideways) and respects "reduce motion".
